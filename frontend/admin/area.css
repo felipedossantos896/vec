@@ -247,7 +247,7 @@ body.na-area .wrap { max-width: none; padding: 0; }
 /* ── Spec 029: interações do mapa no padrão dos apps de localização ──
    Rótulo curto em pílula, "+N" na pilha, hover que afasta os rostos, toque com pressão,
    foco que apaga o resto e leque para quem está no mesmo ponto. */
-.rp-nome { max-width: min(190px, 46vw); overflow: hidden; text-overflow: ellipsis; padding: 5px 10px; font-weight: 700; letter-spacing: -0.005em; box-shadow: 0 1px 2px rgba(19, 42, 76, 0.12), 0 4px 12px rgba(19, 42, 76, 0.12); }
+.rp-nome { padding: 5px 10px; font-weight: 700; letter-spacing: -0.005em; box-shadow: 0 1px 2px rgba(19, 42, 76, 0.12), 0 4px 12px rgba(19, 42, 76, 0.12); }
 .rp-conta { position: relative; display: grid; place-items: center; align-self: center; min-width: calc(var(--rosto, 40px) * 0.72); height: calc(var(--rosto, 40px) * 0.72); margin-left: calc(var(--rosto, 40px) * -0.28); padding: 0 5px; border-radius: 99px; background: var(--navy); color: var(--white); border: 2px solid var(--white); font: 800 var(--t12)/1 var(--sans); box-shadow: 0 3px 8px #132a4c38; }
 .mapa-grupo { cursor: pointer; }
 .rostos-pin { transition: transform 160ms var(--ease-out, ease-out); }
@@ -269,13 +269,18 @@ body.na-area .wrap { max-width: none; padding: 0; }
 .mapa-grupo.separado { cursor: default; }
 .rp-conta-nome { font-variant-numeric: tabular-nums; }
 .rp-leque { position: absolute; left: 50%; top: calc(var(--rosto, 40px) / 2 + 3px); width: 0; height: 0; z-index: 2; }
-.rp-perna { position: absolute; left: 0; top: -0.75px; width: var(--len); height: 1.5px; border-radius: 1px; background: rgba(19, 42, 76, 0.45); transform-origin: 0 50%; transform: rotate(var(--ang)) scaleX(0); pointer-events: none; transition: transform 220ms var(--ease-out, ease-out); }
-.rp-leque.visivel .rp-perna { transform: rotate(var(--ang)) scaleX(1); }
+/* Corda: meia elipse com contorno uniforme, presa no centro e no rosto, caindo para baixo */
+.rp-perna { position: absolute; left: 0; top: calc(var(--curva) / -2); width: var(--len); height: var(--curva); box-sizing: border-box; border: 2.5px solid rgba(19, 42, 76, 0.5); border-radius: 50%; clip-path: inset(50% -2px -2px -2px); transform-origin: 0 50%; transform: rotate(var(--ang)) scaleX(0); opacity: 0; pointer-events: none; transition: transform 280ms var(--ease-out, ease-out), opacity 120ms ease-out; }
+.rp-perna.cima { clip-path: inset(-2px -2px 50% -2px); }
+.rp-leque.visivel .rp-perna { transform: rotate(var(--ang)) scaleX(1); opacity: 1; }
 .rp-folha { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 3px; min-width: 48px; min-height: 48px; padding: 0; background: none; border: 0; color: var(--ink); cursor: pointer;
   transform: translate(-50%, calc(var(--rosto, 40px) / -2)) scale(0.4); opacity: 0;
-  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1), opacity 160ms ease-out; transition-delay: calc(var(--i, 0) * 18ms); }
+  transition: transform 300ms cubic-bezier(0.34, 1.25, 0.64, 1), opacity 160ms ease-out; transition-delay: calc(var(--i, 0) * 30ms); }
 .rp-leque.visivel .rp-folha { transform: translate(calc(-50% + var(--dx)), calc(var(--dy) - var(--rosto, 40px) / 2)); opacity: 1; }
-.rp-folha-nome { white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; border-radius: 99px; background: var(--white); font: 700 var(--t12)/1.1 var(--sans); box-shadow: 0 1px 2px rgba(19, 42, 76, 0.12), 0 4px 10px rgba(19, 42, 76, 0.14); }
+/* Saída: rápida e seca, todos juntos, sem a mola da abertura */
+.rp-leque.saindo .rp-folha { transition: transform 170ms cubic-bezier(0.4, 0, 1, 1), opacity 140ms ease-in; transition-delay: 0ms; }
+.rp-leque.saindo .rp-perna { transition: transform 150ms cubic-bezier(0.4, 0, 1, 1), opacity 120ms ease-in; }
+.rp-folha-nome { white-space: nowrap; padding: 3px 8px; border-radius: 99px; background: var(--white); font: 700 var(--t12)/1.1 var(--sans); box-shadow: 0 1px 2px rgba(19, 42, 76, 0.12), 0 4px 10px rgba(19, 42, 76, 0.14); }
 .rp-folha .rp { margin-left: 0; }
 .rp-folha:focus-visible { outline: none; }
 .rp-folha:focus-visible .av.av-pin, .rp-folha.escolhida .av.av-pin { box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--action), 0 6px 14px #132a4c40; }

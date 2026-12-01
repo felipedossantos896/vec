@@ -362,10 +362,12 @@ function desenharNaTela() {
       el.addEventListener('mouseenter', () => {
         cancelarFechar();
         if (total === 1) passarNaPessoa(marcador, 0);
-        else abrirLeque(marcador, false, false); // prévia: os rostos se separam ao passar o mouse
+        // Prévia: os rostos se separam se o mouse parar um instante (passar por cima não pisca)
+        else { clearTimeout(tLeque); tLeque = setTimeout(() => abrirLeque(marcador, false, false), lequeDe === marcador ? 0 : 120); }
       });
       el.addEventListener('mouseleave', () => {
         agendarFechar();
+        clearTimeout(tLeque);
         if (lequeDe === marcador && !lequeFixo) tLeque = setTimeout(() => fecharLeque(false), 220);
       });
     }
@@ -404,19 +406,25 @@ let lequeFixo = false;
 let tLeque: ReturnType<typeof setTimeout>;
 
 function montarLeque(g: MarcadorPessoas): { x: number; y: number }[] {
-  const pos = regrasMapa.posicoesLeque(g.pessoas.length, g.t);
-  g.desloc = pos;
   const leque = document.createElement('span');
   leque.className = 'rp-leque';
   leque.setAttribute('role', 'group');
   leque.setAttribute('aria-label', `${regrasMapa.pessoas(g.pessoas.length)} neste ponto`);
-  // Pernas finas do centro até cada rosto (linhas de CSS: sem desenho à mão)
-  leque.innerHTML = pos.map(() => '<span class="rp-perna" aria-hidden="true"></span>').join('') + g.pessoas.map((r, j) =>
+  // Cordas do centro até cada rosto (contorno de CSS: sem desenho à mão)
+  leque.innerHTML = g.pessoas.map(() => '<span class="rp-perna" aria-hidden="true"></span>').join('') + g.pessoas.map((r, j) =>
     `<button type="button" class="rp-folha" data-j="${j}" aria-expanded="false" aria-label="${esc(nomeDoMarcador(r))}${grupoMult(r.linha) ? `, Grupo ${grupoMult(r.linha)}` : ''}">${rostoPin(r, corNoMapa(r))}<span class="rp-folha-nome">${esc(nomeCurto(r))}${seloGrupoMult(r)}</span></button>`).join('');
   g.el.querySelector('.rostos-pin')!.after(leque);
+  // Nome inteiro: o leque abre largo o bastante para o maior nome não encostar no vizinho
+  const largNome = Math.max(0, ...[...leque.querySelectorAll<HTMLElement>('.rp-folha-nome')].map(n => n.offsetWidth));
+  const pos = regrasMapa.posicoesLeque(g.pessoas.length, g.t, largNome);
+  g.desloc = pos;
   leque.querySelectorAll<HTMLElement>('.rp-perna').forEach((p, j) => {
-    p.style.setProperty('--len', `${Math.hypot(pos[j].x, pos[j].y)}px`);
+    const len = Math.hypot(pos[j].x, pos[j].y);
+    p.style.setProperty('--len', `${len}px`);
     p.style.setProperty('--ang', `${Math.atan2(pos[j].y, pos[j].x)}rad`);
+    p.style.setProperty('--curva', `${Math.round(Math.max(12, len * 0.3))}px`);
+    // A corda cai para baixo: indo para a esquerda, a metade de cima do arco é a de baixo
+    p.classList.toggle('cima', pos[j].x < 0);
   });
   leque.querySelectorAll<HTMLElement>('.rp-folha').forEach((b, j) => {
     b.style.setProperty('--dx', `${pos[j].x}px`);
