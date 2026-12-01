@@ -179,9 +179,17 @@ $('detBody').addEventListener('submit', async (e) => {
         return;
     enderecoAtual = res.endereco || null;
     renderEndereco();
+    atualizarMapaDoEndereco();
     $('endMsg').textContent = '';
     $('endCorpo').querySelector('[data-end="editar"]')?.focus();
 });
+// Endereço ou ponto mudou: o mapa da Área busca as posições de novo (a pessoa desliza
+// até o lugar novo) em vez de esperar o próximo recarregamento.
+function atualizarMapaDoEndereco() {
+    dadosMapa = null;
+    if (estado.aba === 'acompanhar')
+        renderMapa();
+}
 async function abrirEditorPino(r, botao) {
     const res = await chamarEndereco(r, { acao: 'endereco_pino' }, botao);
     const pino = res?.pinoEndereco;
@@ -223,11 +231,9 @@ async function abrirEditorPino(r, botao) {
         const resposta = await chamarEndereco(r, { acao: 'endereco_pino', pinoEndereco: { lat, lng, revisao: pino.revisao }, consentimento: consentiu.checked }, salvar);
         if (!resposta?.ok || !el.isConnected || !dialogo.open)
             return;
-        dadosMapa = null;
         await carregarEnderecoDe(r);
         $('endCorpo').querySelector('[data-end="pino"]')?.focus();
-        if (estado.aba === 'acompanhar')
-            renderMapa();
+        atualizarMapaDoEndereco();
     });
 }
 $('detBody').addEventListener('click', async (e) => {
@@ -252,6 +258,7 @@ $('detBody').addEventListener('click', async (e) => {
             return;
         enderecoAtual = null;
         renderEndereco();
+        atualizarMapaDoEndereco();
         $('endCorpo').querySelector('[data-end="editar"]')?.focus();
     }
 });

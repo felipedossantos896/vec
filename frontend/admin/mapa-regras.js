@@ -27,6 +27,57 @@ const regrasMapa = {
         });
         return cabe;
     },
+    // Agrupamento por zoom (padrão dos mapas de pessoas): pontos que se cobririam na tela viram
+    // um só marcador. Guloso, na ordem dada (maiores primeiro): cada ponto entra no primeiro
+    // grupo cujo centro esteja a menos de `raio` px; senão abre um grupo novo.
+    agruparNaTela(pontos, raio) {
+        const grupos = [];
+        pontos.forEach((p, i) => {
+            const g = grupos.find(c => Math.hypot(c.x - p.x, c.y - p.y) < raio);
+            if (g)
+                g.membros.push(i);
+            else
+                grupos.push({ x: p.x, y: p.y, membros: [i] });
+        });
+        return grupos.map(g => g.membros);
+    },
+    // Rótulo curto do marcador: "Ana", "Ana e Bia", "Ana, Bia +2"
+    rotuloGrupo(nomes) {
+        if (nomes.length <= 2)
+            return regrasMapa.lista(nomes);
+        return `${nomes.slice(0, 2).join(', ')} +${nomes.length - 2}`;
+    },
+    // Leque (spiderfy) para quem está no mesmo ponto. Até 8 numa elipse mais larga que alta
+    // (os nomes ficam embaixo de cada rosto e são horizontais), começando no alto; acima
+    // disso, em anéis concêntricos. Deslocamentos em px.
+    posicoesLeque(n, rosto) {
+        if (n <= 1)
+            return [{ x: 0, y: 0 }];
+        const anel = (qtd, ry, inicio) => Array.from({ length: qtd }, (_, i) => {
+            const a = -Math.PI / 2 + inicio + (2 * Math.PI * i) / qtd;
+            return { x: Math.round(ry * 1.6 * Math.cos(a)), y: Math.round(ry * Math.sin(a)) };
+        });
+        const montar = (ry) => {
+            if (n <= 8)
+                return anel(n, ry, 0);
+            const out = anel(8, ry, 0);
+            for (let resto = n - 8, k = 2; resto > 0; k++) {
+                const qtd = Math.min(resto, 6 * k);
+                out.push(...anel(qtd, ry * k * 0.95, Math.PI / qtd));
+                resto -= qtd;
+            }
+            return out;
+        };
+        // Caixa de cada folha: o rosto com o nome embaixo. Cresce até nenhuma encostar em outra.
+        const larg = rosto * 2.8, alt = rosto * 1.7;
+        const livre = (p) => p.every((a, i) => p.every((b, j) => j <= i || Math.abs(a.x - b.x) >= larg || Math.abs(a.y - b.y) >= alt));
+        let ry = rosto * 1.6, pos = montar(ry);
+        while (!livre(pos) && ry < rosto * 20) {
+            ry += 4;
+            pos = montar(ry);
+        }
+        return pos;
+    },
     // Mantém só quem está no filtro de setor/célula; grupos que ficam vazios somem.
     filtrar(d, visiveis) {
         const so = (ids) => ids.filter(id => visiveis.has(id));

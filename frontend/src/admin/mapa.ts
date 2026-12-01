@@ -243,95 +243,208 @@ function renderMapa() {
 const baseMapa = (): Registro[] => metricasIndicadores.filtrar(estado.regs, estado.setor, estado.celula);
 
 const ALVOS_MAPA = '(any-pointer: coarse), (max-width: 720px)';
-// Marcadores das áreas: os rostos continuam juntos no mesmo ponto aproximado.
 let ultimoFiltro: MapaFiltrado | null = null;
 let marcadoresNoMapa: { el: HTMLElement; prioridade: number }[] = [];
+// Onde cada pessoa estava no último desenho: base das animações de deslocamento
+// (agrupar, separar ou ponto ajustado na ficha).
+const posAnterior = new Map<number, { lat: number; lng: number }>();
+let jaDesenhou = false;
+const semMovimento = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Esconde os nomes que colidem na tela (no celular, com o mapa afastado, eles se cobriam).
-// Quem está na lente e as áreas com mais gente ganham prioridade; o rosto fica sempre.
+// Quem está na lente e os marcadores com mais gente ganham prioridade; o rosto fica sempre.
 function ajustarNomes() {
   if (!marcadoresNoMapa.length) return;
   const caixa = (el: Element | null) => el ? el.getBoundingClientRect() : null;
-  const itens = marcadoresNoMapa.map(({ el }) => ({ nome: caixa(el.querySelector('.rp-nome, .rp-nomes')), rosto: caixa(el.querySelector('.rostos-pin')) || new DOMRect() }));
+  const itens = marcadoresNoMapa.map(({ el }) => ({ nome: caixa(el.querySelector('.rp-nome')), rosto: caixa(el.querySelector('.rostos-pin')) || new DOMRect() }));
   const ordem = marcadoresNoMapa.map((_, i) => i).sort((a, b) => marcadoresNoMapa[b].prioridade - marcadoresNoMapa[a].prioridade || a - b);
   const cabe = regrasMapa.nomesQueCabem(itens, ordem);
   marcadoresNoMapa.forEach(({ el }, i) => el.classList.toggle('sem-nome', !cabe[i] && !el.classList.contains('selecionado')));
 }
 
+// Desliza o marcador da posição antiga até a nova (curva de saída, 380 ms).
+function deslizar(m: any, de: { lat: number; lng: number }, para: { lat: number; lng: number }) {
+  const t0 = performance.now(), dur = 380;
+  m.setLatLng(de);
+  const passo = (agora: number) => {
+    if (!mapaLeaflet.hasLayer(m)) return;
+    const k = Math.min(1, (agora - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    m.setLatLng([de.lat + (para.lat - de.lat) * e, de.lng + (para.lng - de.lng) * e]);
+    if (k < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
+
+const seloGrupoMult = (r: Registro | undefined): string => {
+  const grupo = grupoMult(r?.linha);
+  return grupo ? ` <span class="rp-grupo" data-grupo="${grupo}" aria-hidden="true">${grupo}</span>` : '';
+};
+const corNoMapa = (r: Registro): string => {
+  const grupo = grupoMult(r.linha);
+  return grupo === 'A' ? '#2563eb' : grupo === 'B' ? '#7643a6' : corDoRosto(r);
+};
+
 function desenharGrupos(f: MapaFiltrado) {
+  ultimoFiltro = f;
+  desenharNaTela();
+}
+
+// Agrupamento por zoom (padrão de mercado): áreas que se cobririam na tela viram um só
+// marcador. Tocar nele aproxima o mapa até separar; gente no mesmo ponto abre em leque.
+function desenharNaTela() {
+  const f = ultimoFiltro;
+  if (!f || !mapaLeaflet) return;
+  fecharLeque(false);
   mapaLeaflet.closePopup();
   camadaGrupos.clearLayers();
   marcadoresNoMapa = [];
   const toque = matchMedia(ALVOS_MAPA).matches;
   const t = regrasMapa.tamanhoRosto(toque);
   $('mapaCanvas').style.setProperty('--rosto', `${t}px`); // CSSOM: o CSP não deixa style no HTML
-  f.grupos.forEach((g, i) => {
-    // Rostos empilhados (até 3) com a cor da célula; quem está na lente vem na frente
-    const pessoas = g.linhas.map(regDe).filter((r): r is Registro => Boolean(r))
-      .sort((a, b) => Number(naLente(estado.lente, b)) - Number(naLente(estado.lente, a)) || a.nome.localeCompare(b.nome, 'pt-BR'));
-    const acesas = pessoas.filter(r => naLente(estado.lente, r));
-    const rotulo = `Área ${i + 1}: ${pessoas.map(nomeDoMarcador).join('; ') || regrasMapa.pessoas(g.linhas.length)}`;
-    const rostosHtml = pessoas.slice(0, 3).map(r => {
-      const grupo = grupoMult(r.linha);
-      return rostoPin(r, grupo === 'A' ? '#2563eb' : grupo === 'B' ? '#7643a6' : corDoRosto(r));
-    }).join('');
-    const seloGrupo = (r: Registro | undefined) => {
-      const grupo = grupoMult(r?.linha);
-      return grupo ? ` <span class="rp-grupo" data-grupo="${grupo}" aria-hidden="true">${grupo}</span>` : '';
+  const ordenar = (ps: Registro[]) => ps.sort((a, b) => Number(naLente(estado.lente, b)) - Number(naLente(estado.lente, a)) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const areas = f.grupos.map(g => ({ g, pessoas: g.linhas.map(regDe).filter((r): r is Registro => Boolean(r)) })).filter(a => a.pessoas.length);
+  const px = areas.map(a => mapaLeaflet.latLngToLayerPoint([a.g.lat, a.g.lng]));
+  const juntos = regrasMapa.agruparNaTela(px, t * 2.2); // ~80 px, como os agrupadores de mercado
+  const animar = jaDesenhou && !semMovimento();
+  const novasPos = new Map<number, { lat: number; lng: number }>();
+  juntos.forEach((membros, i) => {
+    const partes = membros.map(k => areas[k]);
+    const pessoas = ordenar(partes.flatMap(a => a.pessoas));
+    // Centro ponderado pelo número de pessoas de cada área
+    const total = pessoas.length;
+    const pos = {
+      lat: partes.reduce((s, a) => s + a.g.lat * a.pessoas.length, 0) / total,
+      lng: partes.reduce((s, a) => s + a.g.lng * a.pessoas.length, 0) / total
     };
-    const nomes = pessoas.length > 1
-      ? `<span class="rp-nomes">${pessoas.map((r, j) => `<button type="button" class="rp-pessoa" aria-expanded="false" aria-label="${esc(nomeDoMarcador(r))}${grupoMult(r.linha) ? `, Grupo ${grupoMult(r.linha)}` : ''}">${esc(nomeCurto(r))}${seloGrupo(r)}${j >= 3 ? seloCuidado(r) : ''}</button>`).join('')}</span>`
-      : `<span class="rp-nome">${esc(pessoas[0] ? nomeCurto(pessoas[0]) : '')}${seloGrupo(pessoas[0])}</span>`;
-    const html = `<span class="rostos-pin">${rostosHtml}</span>${nomes}`;
-    const larg = Math.max(toque ? 48 : 44, Math.round(t + 6 + Math.max(0, Math.min(pessoas.length, 3) - 1) * t * 0.55));
-    const m = L.marker([g.lat, g.lng], {
-      icon: L.divIcon({ className: `mapa-grupo${acesas.length || estado.lente === 'todos' ? '' : ' apagado'}`, html, iconSize: [larg, t + 30], iconAnchor: [larg / 2, Math.round(t / 2) + 3] }),
+    const acesas = pessoas.filter(r => naLente(estado.lente, r));
+    const nomes = pessoas.map(r => nomeCurto(r));
+    const rotulo = partes.length > 1
+      ? `${regrasMapa.pessoas(total)} em ${partes.length} áreas próximas: ${pessoas.map(nomeDoMarcador).join('; ')}. Aproximar o mapa.`
+      : `Área: ${pessoas.map(nomeDoMarcador).join('; ')}${total > 1 ? '. Abrir em leque.' : ''}`;
+    const conta = total > 3 ? `<span class="rp-conta" aria-hidden="true">+${total - 3}</span>` : '';
+    const rostosHtml = pessoas.slice(0, 3).map(r => rostoPin(r, corNoMapa(r))).join('') + conta;
+    const nomeHtml = `<span class="rp-nome">${esc(regrasMapa.rotuloGrupo(nomes))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}</span>`;
+    const larg = Math.max(toque ? 48 : 44, Math.round(t + 6 + (Math.min(total, 3) - 1 + (conta ? 0.8 : 0)) * t * 0.55));
+    const classes = ['mapa-grupo', acesas.length || estado.lente === 'todos' ? '' : 'apagado', animar || jaDesenhou ? '' : 'surge'].filter(Boolean).join(' ');
+    const m = L.marker([pos.lat, pos.lng], {
+      icon: L.divIcon({ className: classes, html: `<span class="rostos-pin">${rostosHtml}</span>${nomeHtml}`, iconSize: [larg, t + 30], iconAnchor: [larg / 2, Math.round(t / 2) + 3] }),
       keyboard: true, riseOnHover: true
     });
     m.addTo(camadaGrupos);
     const el: HTMLElement | undefined = m.getElement();
     if (!el) return;
+    el.style.setProperty('--i', String(Math.min(i, 12)));
     el.setAttribute('aria-label', rotulo);
-    marcadoresNoMapa.push({ el, prioridade: (acesas.length && estado.lente !== 'todos' ? 1000 : 0) + pessoas.length });
-    const marcador: MarcadorPessoas = { m, el, pessoas, t };
-    const nomesBotoes = el.querySelectorAll<HTMLButtonElement>('.rp-pessoa');
-    if (nomesBotoes.length) el.setAttribute('role', 'group');
-    else el.setAttribute('aria-expanded', 'false');
-    nomesBotoes.forEach((botao, j) => {
-      botao.addEventListener('click', e => {
-        e.stopPropagation();
-        abrirCartao(marcador, j, true, e.detail === 0);
-      });
-      if (temMouse()) botao.addEventListener('mouseenter', () => passarNaPessoa(marcador, j));
-    });
+    if (total > 1) el.setAttribute('aria-expanded', 'false');
+    marcadoresNoMapa.push({ el, prioridade: (acesas.length && estado.lente !== 'todos' ? 1000 : 0) + total });
+    const marcador: MarcadorPessoas = { m, el, pessoas, t, desloc: pessoas.map(() => ({ x: 0, y: 0 })) };
+    // Deslocamento: de onde a primeira pessoa estava até aqui (separar, juntar ou ponto novo)
+    const de = pessoas.map(r => posAnterior.get(r.linha)).find(Boolean);
+    if (animar && de) {
+      const a = mapaLeaflet.latLngToLayerPoint(de), b = mapaLeaflet.latLngToLayerPoint(pos);
+      if (a.distanceTo(b) > 2 && a.distanceTo(b) < 2000) deslizar(m, de, pos);
+    } else if (animar && !de) el.classList.add('surge');
+    pessoas.forEach(r => novasPos.set(r.linha, pos));
+
     if (temMouse()) {
-      el.addEventListener('mouseenter', () => {
-        cancelarFechar();
-        if (!nomesBotoes.length) passarNaPessoa(marcador, 0);
-      });
+      el.addEventListener('mouseenter', () => { cancelarFechar(); if (total === 1) passarNaPessoa(marcador, 0); });
       el.addEventListener('mouseleave', agendarFechar);
     }
-    const selecionar = (peloTeclado: boolean) => {
-      // Lista de nomes escondida pela colisão: aproxima o mapa, como num agrupamento
-      if (nomesBotoes.length && el.classList.contains('sem-nome') && mapaLeaflet.getZoom() < mapaLeaflet.getMaxZoom()) {
-        mapaLeaflet.setView(m.getLatLng(), Math.min(mapaLeaflet.getZoom() + 2, mapaLeaflet.getMaxZoom()));
+    const acionar = (peloTeclado: boolean) => {
+      if (total === 1) { abrirCartao(marcador, 0, true, peloTeclado); return; }
+      // Áreas diferentes juntas pela distância: aproxima até separar
+      if (partes.length > 1 && mapaLeaflet.getZoom() < mapaLeaflet.getMaxZoom()) {
+        const limites = L.latLngBounds(partes.map(a => [a.g.lat, a.g.lng]));
+        mapaLeaflet.flyToBounds(limites, { ...folgasMapa(), maxZoom: mapaLeaflet.getMaxZoom(), duration: semMovimento() ? 0 : 0.45, animate: !semMovimento() });
         return;
       }
-      if (nomesBotoes.length) { el.classList.remove('sem-nome'); nomesBotoes[0].focus({ preventScroll: true }); }
-      else abrirCartao(marcador, 0, true, peloTeclado);
+      if (lequeDe?.el === el) fecharLeque(true);
+      else abrirLeque(marcador, peloTeclado);
     };
     el.addEventListener('keydown', e => {
       if ((e.key !== 'Enter' && e.key !== ' ') || e.target !== el) return;
       e.preventDefault();
       e.stopPropagation();
-      selecionar(true);
+      acionar(true);
     });
-    m.on('click', () => selecionar(false));
+    m.on('click', () => acionar(false));
   });
+  posAnterior.clear();
+  novasPos.forEach((v, k) => posAnterior.set(k, v));
+  jaDesenhou = true;
   requestAnimationFrame(ajustarNomes);
 }
 
-type MarcadorPessoas = { m: any; el: HTMLElement; pessoas: Registro[]; t: number };
+// ══ Leque: quem está no mesmo ponto se abre em volta dele, cada um com o nome ══
+let lequeDe: MarcadorPessoas | null = null;
+function abrirLeque(g: MarcadorPessoas, focar: boolean) {
+  fecharLeque(false);
+  mapaLeaflet.closePopup();
+  const pos = regrasMapa.posicoesLeque(g.pessoas.length, g.t);
+  g.desloc = pos;
+  const leque = document.createElement('span');
+  leque.className = 'rp-leque';
+  leque.setAttribute('role', 'group');
+  leque.setAttribute('aria-label', `${regrasMapa.pessoas(g.pessoas.length)} neste ponto`);
+  // Pernas finas do centro até cada rosto (linhas de CSS: sem desenho à mão)
+  leque.innerHTML = pos.map(() => '<span class="rp-perna" aria-hidden="true"></span>').join('') + g.pessoas.map((r, j) =>
+    `<button type="button" class="rp-folha" data-j="${j}" aria-expanded="false" aria-label="${esc(nomeDoMarcador(r))}${grupoMult(r.linha) ? `, Grupo ${grupoMult(r.linha)}` : ''}">${rostoPin(r, corNoMapa(r))}<span class="rp-folha-nome">${esc(nomeCurto(r))}${seloGrupoMult(r)}</span></button>`).join('');
+  g.el.querySelector('.rostos-pin')!.after(leque);
+  leque.querySelectorAll<HTMLElement>('.rp-perna').forEach((p, j) => {
+    p.style.setProperty('--len', `${Math.hypot(pos[j].x, pos[j].y)}px`);
+    p.style.setProperty('--ang', `${Math.atan2(pos[j].y, pos[j].x)}rad`);
+  });
+  leque.querySelectorAll<HTMLElement>('.rp-folha').forEach((b, j) => {
+    b.style.setProperty('--dx', `${pos[j].x}px`);
+    b.style.setProperty('--dy', `${pos[j].y}px`);
+    b.style.setProperty('--i', String(j));
+    b.addEventListener('click', e => { e.stopPropagation(); abrirCartao(g, j, true, e.detail === 0); });
+    b.addEventListener('keydown', e => { if (e.key === 'Escape' && !cartaoDe) { e.preventDefault(); e.stopPropagation(); fecharLeque(true); } });
+  });
+  L.DomEvent.disableClickPropagation(leque);
+  g.el.classList.add('aberto');
+  g.el.setAttribute('aria-expanded', 'true');
+  g.m.setZIndexOffset(2000);
+  $('mapaCanvas').classList.add('foco');
+  lequeDe = g;
+  requestAnimationFrame(() => leque.classList.add('visivel'));
+  caberNaTela(g, pos);
+  if (focar) leque.querySelector<HTMLElement>('.rp-folha')?.focus({ preventScroll: true });
+}
+// Leque perto da borda (ou sob o painel e a gaveta): o mapa desliza até ele caber inteiro.
+function caberNaTela(g: MarcadorPessoas, pos: { x: number; y: number }[]) {
+  const c = g.el.querySelector('.rostos-pin')!.getBoundingClientRect();
+  const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+  const caixa = {
+    l: cx + Math.min(...pos.map(p => p.x)) - g.t * 1.4, r: cx + Math.max(...pos.map(p => p.x)) + g.t * 1.4,
+    t: cy + Math.min(...pos.map(p => p.y)) - g.t * 0.8, b: cy + Math.max(...pos.map(p => p.y)) + g.t * 1.4
+  };
+  const palco = $('mapaCanvas').getBoundingClientRect(), f = folgasMapa();
+  const lim = { l: palco.left + f.paddingTopLeft[0], t: palco.top + f.paddingTopLeft[1], r: palco.right - f.paddingBottomRight[0], b: palco.bottom - f.paddingBottomRight[1] };
+  const dx = caixa.l < lim.l ? caixa.l - lim.l : caixa.r > lim.r ? caixa.r - lim.r : 0;
+  const dy = caixa.t < lim.t ? caixa.t - lim.t : caixa.b > lim.b ? caixa.b - lim.b : 0;
+  if (dx || dy) mapaLeaflet.panBy([Math.round(dx), Math.round(dy)], { animate: !semMovimento(), duration: 0.3 });
+}
+
+function fecharLeque(devolverFoco: boolean) {
+  const g = lequeDe;
+  if (!g) return;
+  lequeDe = null;
+  if (cartaoDe?.g === g) mapaLeaflet.closePopup();
+  g.desloc = g.pessoas.map(() => ({ x: 0, y: 0 }));
+  g.el.classList.remove('aberto');
+  g.el.setAttribute('aria-expanded', 'false');
+  g.m.setZIndexOffset(0);
+  if (!cartaoDe) $('mapaCanvas').classList.remove('foco');
+  const leque = g.el.querySelector<HTMLElement>('.rp-leque');
+  if (leque) {
+    leque.classList.remove('visivel');
+    if (semMovimento()) leque.remove(); else setTimeout(() => leque.remove(), 200);
+  }
+  if (devolverFoco) g.el.focus({ preventScroll: true });
+}
+
+type MarcadorPessoas = { m: any; el: HTMLElement; pessoas: Registro[]; t: number; desloc: { x: number; y: number }[] };
 let cartaoDe: { g: MarcadorPessoas; j: number; pop: any; fixo: boolean } | null = null;
 let tFecharCartao: ReturnType<typeof setTimeout>;
 const temMouse = (): boolean => matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -362,11 +475,16 @@ function abrirCartao(g: MarcadorPessoas, j: number, fixo = true, focar = false) 
   }
   // O cartão desvia da barra de filtros, do painel e da gaveta (Spec 016)
   const f = folgasMapa();
-  const pop = L.popup({ offset: [0, -Math.round(g.t / 2)], className: 'cartao-pop', autoPanPaddingTopLeft: f.paddingTopLeft, autoPanPaddingBottomRight: f.paddingBottomRight, closeButton: false, autoPan: fixo })
+  const d = g.desloc[j] || { x: 0, y: 0 }; // no leque, o cartão aponta para o rosto aberto
+  const pop = L.popup({ offset: [d.x, d.y - Math.round(g.t / 2)], className: 'cartao-pop', autoPanPaddingTopLeft: f.paddingTopLeft, autoPanPaddingBottomRight: f.paddingBottomRight, closeButton: false, autoPan: fixo })
     .setLatLng(g.m.getLatLng()).setContent(cartaoPessoa(r)).openOn(mapaLeaflet);
   cartaoDe = { g, j, pop, fixo };
   g.el.classList.add('selecionado');
-  (g.el.querySelectorAll('.rp-pessoa')[j] ?? g.el).setAttribute('aria-expanded', 'true');
+  g.el.querySelectorAll('.rp-folha[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  const folha = g.el.querySelectorAll<HTMLElement>('.rp-folha')[j];
+  folha?.classList.add('escolhida');
+  (folha ?? g.el).setAttribute('aria-expanded', 'true');
+  if (fixo) $('mapaCanvas').classList.add('foco');
   const el = pop.getElement() as HTMLElement | undefined;
   if (!fixo) desviarCartao(pop);
   if (el && temMouse()) { el.addEventListener('mouseenter', cancelarFechar); el.addEventListener('mouseleave', agendarFechar); }
@@ -406,7 +524,7 @@ function fecharCartao(opcoes: { som?: boolean } = {}) {
   const c = cartaoDe;
   if (!c) return;
   const deProposito = opcoes.som !== false;
-  const volta = c.g.el.querySelectorAll<HTMLElement>('.rp-pessoa')[c.j] || c.g.el;
+  const volta = c.g.el.querySelectorAll<HTMLElement>('.rp-folha')[c.j] || c.g.el;
   const el = c.pop.getElement() as HTMLElement | undefined;
   if (deProposito) sons.fechar();
   const fim = () => {
@@ -424,20 +542,25 @@ document.addEventListener('click', e => {
 
 // Toque no mapa, arrasto e zoom fecham o cartão.
 function ligarCartaoMapa() {
-  mapaLeaflet.on('click dragstart zoomstart', () => mapaLeaflet.closePopup());
-  mapaLeaflet.on('zoomend resize', () => requestAnimationFrame(ajustarNomes));
+  mapaLeaflet.on('click dragstart zoomstart', () => { mapaLeaflet.closePopup(); fecharLeque(false); });
+  // Novo zoom, novo agrupamento: as áreas se juntam ou se separam deslizando
+  mapaLeaflet.on('zoomend', () => { if (estado.aba === 'acompanhar') desenharNaTela(); });
+  mapaLeaflet.on('resize', () => requestAnimationFrame(ajustarNomes));
   mapaLeaflet.on('popupclose', () => {
-    cartaoDe?.g.el.classList.remove('selecionado');
-    requestAnimationFrame(ajustarNomes);
-    cartaoDe?.g.el.querySelector('.rp-pessoa[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
-    if (cartaoDe?.g.el.hasAttribute('aria-expanded')) cartaoDe.g.el.setAttribute('aria-expanded', 'false');
+    const g = cartaoDe?.g;
     cartaoDe = null;
+    if (!g) return;
+    g.el.classList.remove('selecionado');
+    g.el.querySelectorAll('.rp-folha').forEach(b => { b.classList.remove('escolhida'); b.setAttribute('aria-expanded', 'false'); });
+    if (!g.el.querySelector('.rp-leque')) g.el.setAttribute('aria-expanded', 'false');
+    if (lequeDe !== g) $('mapaCanvas').classList.remove('foco');
+    requestAnimationFrame(ajustarNomes);
   });
 }
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || estado.aba !== 'acompanhar' || document.querySelector('dialog[open]') || !cartaoDe) return;
+  if (e.key !== 'Escape' || estado.aba !== 'acompanhar' || document.querySelector('dialog[open]') || !(cartaoDe || lequeDe)) return;
   e.preventDefault();
-  fecharCartao();
+  if (cartaoDe) fecharCartao(); else fecharLeque(true);
 });
 
 // Nome no mapa (popup) ou na lista abre a ficha da pessoa.

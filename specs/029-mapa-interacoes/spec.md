@@ -1,0 +1,13 @@
+# Interações do mapa no padrão dos apps de localização
+
+Aprovada pelo responsável em 01/12/2026 ("seguir as recomendações de mercado"). Issue #296. Sobre as Specs 012, 014, 017, 025 e 028; a posição continua aproximada (ADR-0005), o que muda é a apresentação.
+
+Referências de mercado: Life360, Find My, Google Maps, Leaflet.markercluster/Supercluster (agrupamento e spiderfy).
+
+1. **Rótulo curto:** uma pílula por marcador: "Ana", "Ana e Bia", "Ana, Bia +2". A pilha mostra até 3 rostos e um "+N". Substitui a lista de nomes em cartões empilhados (#249); os nomes completos ficam no leque e no rótulo acessível.
+2. **Agrupamento por zoom:** áreas a menos de ~80 px na tela viram um marcador. Tocar nele aproxima o mapa até separar. Ao mudar o zoom, as pessoas deslizam entre o agrupamento e as posições próprias.
+3. **Leque (spiderfy):** quem está na mesma área abre em elipse (até 8) ou em anéis em volta do ponto, com uma linha fina até o centro e o nome de cada um. Cada rosto abre o cartão apontado para ele. Fecha ao tocar fora, arrastar, dar zoom ou Esc (com o foco de volta). O mapa desliza se o leque não couber.
+4. **Hover, pressão e foco:** hover levanta a pilha e afasta os rostos; pressão encolhe 5%; com cartão fixo ou leque aberto, o resto do mapa recua.
+5. **Entrada e deslocamento:** marcadores entram em sequência curta no primeiro desenho; quem muda de posição desliza até a nova (380 ms).
+6. **Atualização:** salvar ou remover o endereço e salvar o ponto recarregam o mapa na hora.
+7. **Movimento reduzido:** sem animações; o comportamento é o mesmo.

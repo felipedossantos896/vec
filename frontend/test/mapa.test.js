@@ -99,3 +99,31 @@ test('sem nome ou com o mapa oculto (caixas vazias) nada é escondido por engano
   assert.deepEqual([...regras.nomesQueCabem([{ nome: zero, rosto: zero }, { nome: zero, rosto: zero }], [0, 1])], [true, true]);
   assert.deepEqual([...regras.nomesQueCabem([{ nome: null, rosto: zero }], [0])], [false]);
 });
+
+test('agrupa na tela os pontos que se cobririam e mantém os distantes separados', () => {
+  const g = regras.agruparNaTela([{ x: 0, y: 0 }, { x: 10, y: 5 }, { x: 200, y: 0 }, { x: 25, y: 25 }], 40);
+  assert.equal(JSON.stringify(g), "[[0,1,3],[2]]");
+  assert.deepEqual(regras.agruparNaTela([], 40).length, 0);
+});
+
+test('rótulo curto do grupo', () => {
+  assert.equal(regras.rotuloGrupo(['Ana']), 'Ana');
+  assert.equal(regras.rotuloGrupo(['Ana', 'Bia']), 'Ana e Bia');
+  assert.equal(regras.rotuloGrupo(['Ana', 'Bia', 'Caio', 'Davi']), 'Ana, Bia +2');
+});
+
+test('leque abre em elipse até 8 e em anéis acima, sem rosto e nome sobrepostos', () => {
+  // Caixa de cada folha: rosto de 36 px com o nome (até 96 px) embaixo
+  const caixa = p => ({ l: p.x - 48, r: p.x + 48, t: p.y - 18, b: p.y + 18 + 22 });
+  const cruza = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  for (const n of [2, 3, 5, 6, 8, 9, 14, 20]) {
+    const p = regras.posicoesLeque(n, 36);
+    assert.equal(p.length, n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      assert.ok(!cruza(caixa(p[i]), caixa(p[j])), `n=${n}: ${i} e ${j} se cobrem`);
+    }
+  }
+  const [alto] = regras.posicoesLeque(2, 36);
+  assert.equal(alto.x, 0); // o primeiro fica no alto
+  assert.ok(alto.y < 0);
+});
