@@ -45,7 +45,7 @@ const regrasMapa = {
     // Leque (spiderfy) para quem está no mesmo ponto. Até 8 numa elipse mais larga que alta
     // (os nomes ficam embaixo de cada rosto e são horizontais), começando no alto; acima
     // disso, em anéis concêntricos. Deslocamentos em px.
-    posicoesLeque(n, rosto) {
+    posicoesLeque(n, rosto, largNome = 0) {
         if (n <= 1)
             return [{ x: 0, y: 0 }];
         const anel = (qtd, ry, inicio) => Array.from({ length: qtd }, (_, i) => {
@@ -63,8 +63,9 @@ const regrasMapa = {
             }
             return out;
         };
-        // Caixa de cada folha: o rosto com o nome embaixo. Cresce até nenhuma encostar em outra.
-        const larg = rosto * 2.8, alt = rosto * 1.7;
+        // Caixa de cada folha: o rosto com o nome inteiro embaixo (largNome: o maior nome, em px).
+        // Cresce até nenhuma encostar em outra.
+        const larg = Math.max(rosto * 2.8, largNome + 10), alt = rosto * 1.7;
         const livre = (p) => p.every((a, i) => p.every((b, j) => j <= i || Math.abs(a.x - b.x) >= larg || Math.abs(a.y - b.y) >= alt));
         let ry = rosto * 1.6, pos = montar(ry);
         while (!livre(pos) && ry < rosto * 20) {

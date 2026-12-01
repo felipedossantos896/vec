@@ -121,3 +121,10 @@ test('leque abre em elipse até 8 e em anéis acima, sem rosto e nome sobreposto
   assert.equal(alto.x, 0); // o primeiro fica no alto
   assert.ok(alto.y < 0);
 });
+
+test('leque abre mais largo para caber o nome inteiro', () => {
+  const p = regras.posicoesLeque(3, 36, 190);
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    assert.ok(Math.abs(p[i].x - p[j].x) >= 200 || Math.abs(p[i].y - p[j].y) >= 36 * 1.7, `${i} e ${j} se cobrem`);
+  }
+});
