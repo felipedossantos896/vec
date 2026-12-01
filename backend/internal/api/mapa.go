@@ -27,7 +27,7 @@ type grupoMapa struct {
 	Lat        float64 `json:"lat"`
 	Lng        float64 `json:"lng"`
 	Linhas     []int64 `json:"linhas"`
-	PeloBairro int     `json:"peloBairro"` // quantos foram localizados só pelo bairro
+	PeloBairro int     `json:"peloBairro"`      // quantos foram localizados só pelo bairro
 	Exato      bool    `json:"exato,omitempty"` // ponto confirmado e autorizado para o mapa
 }
 
