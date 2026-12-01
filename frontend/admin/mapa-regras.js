@@ -6,7 +6,7 @@
 // vem no lugar exato (Spec 030).
 const regrasMapa = {
     tamanhoRosto(toque) {
-        return toque ? 40 : 36;
+        return toque ? 50 : 46; // Spec 029: maiores que os 36/40 px da Spec 025
     },
     // Colisão de nomes no mapa: percorre os marcadores na ordem de prioridade e mostra o nome
     // só se ele não cobrir um nome já mostrado nem o rosto de outro marcador. O rosto nunca some.
