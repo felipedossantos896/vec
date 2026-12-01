@@ -335,13 +335,13 @@ function desenharNaTela() {
             lng: partes.reduce((s, a) => s + a.g.lng * a.pessoas.length, 0) / total
         };
         const acesas = pessoas.filter(r => naLente(estado.lente, r));
-        const nomes = pessoas.map(r => nomeCurto(r));
         const rotulo = partes.length > 1
             ? `${regrasMapa.pessoas(total)} em ${partes.length} áreas próximas: ${pessoas.map(nomeDoMarcador).join('; ')}. Aproximar o mapa.`
             : `${partes[0].g.exato ? 'Ponto confirmado' : 'Área aproximada'}: ${pessoas.map(nomeDoMarcador).join('; ')}${total > 1 ? '. Abrir em leque.' : ''}`;
         const conta = total > 3 ? `<span class="rp-conta" aria-hidden="true">+${total - 3}</span>` : '';
         const rostosHtml = pessoas.slice(0, 3).map(r => rostoPin(r, corNoMapa(r))).join('') + conta;
-        const nomeHtml = `<span class="rp-nome">${esc(regrasMapa.rotuloGrupo(nomes))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}</span>`;
+        // Juntos, mostra quantos são; os nomes aparecem separados no leque
+        const nomeHtml = `<span class="rp-nome${total > 1 ? ' rp-conta-nome' : ''}">${total > 1 ? regrasMapa.pessoas(total) : esc(nomeCurto(pessoas[0]))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}</span>`;
         const larg = Math.max(toque ? 48 : 44, Math.round(t + 6 + (Math.min(total, 3) - 1 + (conta ? 0.8 : 0)) * t * 0.55));
         const classes = ['mapa-grupo', acesas.length || estado.lente === 'todos' ? '' : 'apagado', animar || jaDesenhou ? '' : 'surge'].filter(Boolean).join(' ');
         const m = L.marker([pos.lat, pos.lng], {
@@ -368,10 +368,27 @@ function desenharNaTela() {
         else if (animar && !de)
             el.classList.add('surge');
         pessoas.forEach(r => novasPos.set(r.linha, pos));
+        // Mapa bem aproximado: quem está no mesmo ponto já aparece separado, com os nomes
+        if (total > 1 && partes.length === 1 && mapaLeaflet.getZoom() >= ZOOM_SEPARAR) {
+            marcador.auto = true;
+            montarLeque(marcador);
+            el.classList.add('separado');
+            el.setAttribute('aria-label', `${partes[0].g.exato ? 'Ponto confirmado' : 'Área aproximada'}: ${regrasMapa.pessoas(total)}`);
+            el.removeAttribute('aria-expanded');
+        }
         if (temMouse()) {
-            el.addEventListener('mouseenter', () => { cancelarFechar(); if (total === 1)
-                passarNaPessoa(marcador, 0); });
-            el.addEventListener('mouseleave', agendarFechar);
+            el.addEventListener('mouseenter', () => {
+                cancelarFechar();
+                if (total === 1)
+                    passarNaPessoa(marcador, 0);
+                else
+                    abrirLeque(marcador, false, false); // prévia: os rostos se separam ao passar o mouse
+            });
+            el.addEventListener('mouseleave', () => {
+                agendarFechar();
+                if (lequeDe === marcador && !lequeFixo)
+                    tLeque = setTimeout(() => fecharLeque(false), 220);
+            });
         }
         const acionar = (peloTeclado) => {
             if (total === 1) {
@@ -384,7 +401,9 @@ function desenharNaTela() {
                 mapaLeaflet.flyToBounds(limites, { ...folgasMapa(), maxZoom: mapaLeaflet.getMaxZoom(), duration: semMovimento() ? 0 : 0.45, animate: !semMovimento() });
                 return;
             }
-            if (lequeDe?.el === el)
+            if (marcador.auto)
+                return;
+            if (lequeDe === marcador && lequeFixo)
                 fecharLeque(true);
             else
                 abrirLeque(marcador, peloTeclado);
@@ -403,11 +422,14 @@ function desenharNaTela() {
     jaDesenhou = true;
     requestAnimationFrame(ajustarNomes);
 }
-// ══ Leque: quem está no mesmo ponto se abre em volta dele, cada um com o nome ══
+// ══ Leque: quem está junto se abre em volta do ponto, cada um com o nome ══
+// Três jeitos: prévia (mouse por cima, some ao sair), fixo (clique ou teclado, com foco no
+// mapa) e automático (mapa bem aproximado: quem está no mesmo ponto já aparece separado).
+const ZOOM_SEPARAR = 16;
 let lequeDe = null;
-function abrirLeque(g, focar) {
-    fecharLeque(false);
-    mapaLeaflet.closePopup();
+let lequeFixo = false;
+let tLeque;
+function montarLeque(g) {
     const pos = regrasMapa.posicoesLeque(g.pessoas.length, g.t);
     g.desloc = pos;
     const leque = document.createElement('span');
@@ -425,8 +447,13 @@ function abrirLeque(g, focar) {
         b.style.setProperty('--dx', `${pos[j].x}px`);
         b.style.setProperty('--dy', `${pos[j].y}px`);
         b.style.setProperty('--i', String(j));
-        b.addEventListener('click', e => { e.stopPropagation(); abrirCartao(g, j, true, e.detail === 0); });
-        b.addEventListener('keydown', e => { if (e.key === 'Escape' && !cartaoDe) {
+        b.addEventListener('click', e => {
+            e.stopPropagation();
+            if (lequeDe === g && !lequeFixo)
+                fixarLeque(g);
+            abrirCartao(g, j, true, e.detail === 0);
+        });
+        b.addEventListener('keydown', e => { if (e.key === 'Escape' && !cartaoDe && lequeDe === g) {
             e.preventDefault();
             e.stopPropagation();
             fecharLeque(true);
@@ -434,14 +461,37 @@ function abrirLeque(g, focar) {
     });
     L.DomEvent.disableClickPropagation(leque);
     g.el.classList.add('aberto');
-    g.el.setAttribute('aria-expanded', 'true');
-    g.m.setZIndexOffset(2000);
-    $('mapaCanvas').classList.add('foco');
-    lequeDe = g;
+    if (g.pessoas.length > 1)
+        g.el.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => leque.classList.add('visivel'));
-    caberNaTela(g, pos);
+    return pos;
+}
+function abrirLeque(g, focar, fixo = true) {
+    clearTimeout(tLeque);
+    if (g.auto)
+        return;
+    if (lequeDe === g) {
+        if (fixo && !lequeFixo)
+            fixarLeque(g);
+        return;
+    }
+    fecharLeque(false);
+    if (fixo)
+        mapaLeaflet.closePopup();
+    montarLeque(g);
+    g.m.setZIndexOffset(2000);
+    lequeDe = g;
+    lequeFixo = false;
+    if (fixo)
+        fixarLeque(g);
     if (focar)
-        leque.querySelector('.rp-folha')?.focus({ preventScroll: true });
+        g.el.querySelector('.rp-folha')?.focus({ preventScroll: true });
+}
+// Do jeito prévia para fixo: o resto recua e o mapa desliza se o leque não couber.
+function fixarLeque(g) {
+    lequeFixo = true;
+    $('mapaCanvas').classList.add('foco');
+    caberNaTela(g, g.desloc);
 }
 // Leque perto da borda (ou sob o painel e a gaveta): o mapa desliza até ele caber inteiro.
 function caberNaTela(g, pos) {
@@ -459,10 +509,12 @@ function caberNaTela(g, pos) {
         mapaLeaflet.panBy([Math.round(dx), Math.round(dy)], { animate: !semMovimento(), duration: 0.3 });
 }
 function fecharLeque(devolverFoco) {
+    clearTimeout(tLeque);
     const g = lequeDe;
     if (!g)
         return;
     lequeDe = null;
+    lequeFixo = false;
     if (cartaoDe?.g === g)
         mapaLeaflet.closePopup();
     g.desloc = g.pessoas.map(() => ({ x: 0, y: 0 }));
@@ -471,8 +523,9 @@ function fecharLeque(devolverFoco) {
     g.m.setZIndexOffset(0);
     if (!cartaoDe)
         $('mapaCanvas').classList.remove('foco');
-    const leque = g.el.querySelector('.rp-leque');
+    const leque = g.el.querySelector('.rp-leque:not(.saindo)');
     if (leque) {
+        leque.classList.add('saindo');
         leque.classList.remove('visivel');
         if (semMovimento())
             leque.remove();

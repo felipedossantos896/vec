@@ -11,3 +11,9 @@ Referências de mercado: Life360, Find My, Google Maps, Leaflet.markercluster/Su
 5. **Entrada e deslocamento:** marcadores entram em sequência curta no primeiro desenho; quem muda de posição desliza até a nova (380 ms).
 6. **Atualização:** salvar ou remover o endereço e salvar o ponto recarregam o mapa na hora.
 7. **Movimento reduzido:** sem animações; o comportamento é o mesmo.
+
+## Ajuste de 01/12/2026 (pedido do responsável)
+
+- **Juntos, mostra quantos são:** o marcador com mais de uma pessoa mostra "2 pessoas" em vez dos nomes colados. Os nomes aparecem separados no leque.
+- **Prévia ao passar o mouse:** os rostos se separam em leque, com os nomes, e voltam ao sair. O resto do mapa não recua. Clicar fixa o leque. No agrupamento de áreas diferentes, o clique continua aproximando o mapa.
+- **Separação automática:** a partir do zoom 16 (nível de rua), quem está no mesmo ponto aparece já separado, com os nomes, sem precisar tocar. O centro vira um ponto discreto de onde saem as linhas.

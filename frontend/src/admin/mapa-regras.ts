@@ -51,12 +51,6 @@ const regrasMapa = {
     return grupos.map(g => g.membros);
   },
 
-  // Rótulo curto do marcador: "Ana", "Ana e Bia", "Ana, Bia +2"
-  rotuloGrupo(nomes: string[]): string {
-    if (nomes.length <= 2) return regrasMapa.lista(nomes);
-    return `${nomes.slice(0, 2).join(', ')} +${nomes.length - 2}`;
-  },
-
   // Leque (spiderfy) para quem está no mesmo ponto. Até 8 numa elipse mais larga que alta
   // (os nomes ficam embaixo de cada rosto e são horizontais), começando no alto; acima
   // disso, em anéis concêntricos. Deslocamentos em px.
