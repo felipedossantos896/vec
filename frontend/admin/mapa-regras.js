@@ -2,7 +2,8 @@
 // ══════ MAPA: REGRAS PURAS ══════
 // Recorte dos dados do mapa pelo filtro atual, sem tocar no DOM nem no Leaflet,
 // para poder ser testado em Node. O servidor já entrega só o escopo do usuário e
-// só o centro de cada área de ~300 m (nunca a coordenada de alguém).
+// o centro de cada área de ~300 m; só o ponto confirmado com autorização para o mapa
+// vem no lugar exato (Spec 030).
 const regrasMapa = {
     tamanhoRosto(toque) {
         return toque ? 40 : 36;

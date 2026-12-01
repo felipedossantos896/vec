@@ -10,7 +10,7 @@ const ATRIBUICAO_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright"
 // Positron do OpenFreeMap: gratuito, sem chave e sem conta (Spec 028).
 const ESTILO_VETORIAL = 'https://tiles.openfreemap.org/styles/positron';
 const ATRIBUICAO_VETORIAL = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-const ZOOM_MAX = 18; // aproxima o mapa-base; as posições permanecem aproximadas
+const ZOOM_MAX = 18; // aproxima o mapa-base; só o ponto confirmado é exato (Spec 030)
 const ZOOM_ENQUADRAMENTO = 14;
 const ZOOM_TILES = ZOOM_MAX + 1; // detectRetina reduz em um o teto efetivo da camada no Leaflet 1.9.4
 const RECARREGAR_APOS_MS = 60000;
@@ -91,10 +91,13 @@ function cartaoPessoa(r) {
     <div class="cartao-topo"><span class="cartao-rosto" data-cor="${corDoRosto(r)}">${avatar(r, 'av-c')}</span>
       <div><b class="cartao-nome" title="${esc(regrasNomes.completo(r.nome))}">${esc(nome)}</b><span class="cartao-sub">${esc(sub.texto)}</span></div></div>
     ${sub.extras.length ? `<ul class="cartao-papeis">${sub.extras.map(x => `<li data-selo="${x.selo}"${x.selo === 'celula' ? ` data-cor="${corDaCelula(p.destaque.liderCelula[0])}"` : ''}><span class="cp-ic">${icone(x.selo)}</span>${esc(x.texto)}</li>`).join('')}</ul>` : ''}
+    <p class="cartao-pos${exatoNoMapa(r) ? ' exato' : ''}">${exatoNoMapa(r) ? 'Ponto confirmado na ficha' : 'Posição aproximada, num raio de ~300 m'}</p>
     <div class="cartao-contato"><strong>Último contato</strong><span>${esc(quando)}</span>${proximoContato ? `<strong>Próximo contato</strong><span>${esc(proximoContato.toLocaleDateString('pt-BR'))}</span>` : ''}</div>
     <div class="cartao-a">${contato}<button type="button" class="b-perfil" data-mapa-pessoa="${r.linha}" aria-label="Ver o perfil de ${esc(nome)}">Ver perfil ${icone('seguir', { classe: 'ic-18' })}</button></div>
   </div>`;
 }
+// Ponto confirmado e autorizado para o mapa (Spec 030); o resto fica na área aproximada.
+const exatoNoMapa = (r) => !!dadosMapa?.grupos.some(g => g.exato && g.linhas.includes(r.linha));
 let mapaPedindo = false; // evita pedir o mapa de novo enquanto um pedido está no ar
 async function carregarMapa() {
     const s = lerSessao();
@@ -335,7 +338,7 @@ function desenharNaTela() {
         const nomes = pessoas.map(r => nomeCurto(r));
         const rotulo = partes.length > 1
             ? `${regrasMapa.pessoas(total)} em ${partes.length} áreas próximas: ${pessoas.map(nomeDoMarcador).join('; ')}. Aproximar o mapa.`
-            : `Área: ${pessoas.map(nomeDoMarcador).join('; ')}${total > 1 ? '. Abrir em leque.' : ''}`;
+            : `${partes[0].g.exato ? 'Ponto confirmado' : 'Área aproximada'}: ${pessoas.map(nomeDoMarcador).join('; ')}${total > 1 ? '. Abrir em leque.' : ''}`;
         const conta = total > 3 ? `<span class="rp-conta" aria-hidden="true">+${total - 3}</span>` : '';
         const rostosHtml = pessoas.slice(0, 3).map(r => rostoPin(r, corNoMapa(r))).join('') + conta;
         const nomeHtml = `<span class="rp-nome">${esc(regrasMapa.rotuloGrupo(nomes))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}</span>`;

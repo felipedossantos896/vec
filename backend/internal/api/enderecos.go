@@ -147,7 +147,8 @@ func (s *Server) enderecoSalvar(ctx context.Context, req adminReq) reply {
 	return s.enderecoLer(ctx, req)
 }
 
-// enderecoPino é exclusivo do editor da ficha; lista e mapa não recebem o ponto exato.
+// enderecoPino é o editor do ponto na ficha. O mapa recebe o ponto exato só quando ele
+// foi confirmado com autorização para o mapa (Spec 030); a lista nunca recebe.
 func (s *Server) enderecoPino(ctx context.Context, req adminReq) reply {
 	a, code, err := s.authenticate(ctx, req.Token)
 	if err != nil {
