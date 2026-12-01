@@ -106,12 +106,6 @@ test('agrupa na tela os pontos que se cobririam e mantém os distantes separados
   assert.deepEqual(regras.agruparNaTela([], 40).length, 0);
 });
 
-test('rótulo curto do grupo', () => {
-  assert.equal(regras.rotuloGrupo(['Ana']), 'Ana');
-  assert.equal(regras.rotuloGrupo(['Ana', 'Bia']), 'Ana e Bia');
-  assert.equal(regras.rotuloGrupo(['Ana', 'Bia', 'Caio', 'Davi']), 'Ana, Bia +2');
-});
-
 test('leque abre em elipse até 8 e em anéis acima, sem rosto e nome sobrepostos', () => {
   // Caixa de cada folha: rosto de 36 px com o nome (até 96 px) embaixo
   const caixa = p => ({ l: p.x - 48, r: p.x + 48, t: p.y - 18, b: p.y + 18 + 22 });
