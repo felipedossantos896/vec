@@ -19,3 +19,4 @@ Referências de mercado: Life360, Find My, Google Maps, Leaflet.markercluster/Su
 - **Separação automática:** a partir do zoom 16 (nível de rua), quem está no mesmo ponto aparece já separado, com os nomes, sem precisar tocar. O centro vira um ponto discreto de onde saem as linhas.
 - **Cordas e nomes:** as linhas do leque são curvas e caem para baixo, como uma corda (2,5 px). Os nomes aparecem inteiros, sem reticências, e o leque abre largo o bastante para o maior nome.
 - **Ritmo:** a prévia só abre se o mouse parar 120 ms. A abertura dura 300 ms com mola suave e 30 ms entre rostos. A saída dura 170 ms, sem mola.
+- **Rostos maiores:** 46 px no computador e 50 px no celular, no lugar dos 36/40 px da Spec 025. Selos, pilha, leque e agrupamento acompanham.

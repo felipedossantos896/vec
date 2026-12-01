@@ -17,7 +17,7 @@ type MapaFiltrado = {
 
 const regrasMapa = {
   tamanhoRosto(toque: boolean): number {
-    return toque ? 40 : 36;
+    return toque ? 50 : 46; // Spec 029: maiores que os 36/40 px da Spec 025
   },
 
   // Colisão de nomes no mapa: percorre os marcadores na ordem de prioridade e mostra o nome

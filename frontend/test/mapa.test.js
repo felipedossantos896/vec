@@ -44,8 +44,8 @@ test('não guarda coordenada de pessoa: só centros recebidos do servidor', () =
 });
 
 test('tamanho do rosto é fixo no desktop e no toque (Spec 025)', () => {
-  assert.equal(regras.tamanhoRosto(false), 36);
-  assert.equal(regras.tamanhoRosto(true), 40);
+  assert.equal(regras.tamanhoRosto(false), 46);
+  assert.equal(regras.tamanhoRosto(true), 50);
 });
 
 test('selos e papéis do card (Spec 014)', () => {
