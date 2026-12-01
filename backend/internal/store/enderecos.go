@@ -104,6 +104,7 @@ type PinoEndereco struct {
 	Lng      *float64 `json:"lng"`
 	Precisao string   `json:"precisao"`
 	Revisao  string   `json:"revisao"`
+	NoMapa   bool     `json:"noMapa"` // confirmado com autorização para o mapa (Spec 030)
 }
 
 func (s *Store) LerPinoEndereco(ctx context.Context, sc Scope, id int64) (*PinoEndereco, error) {
@@ -112,7 +113,7 @@ func (s *Store) LerPinoEndereco(ctx context.Context, sc Scope, id int64) (*PinoE
 		return nil, nil
 	}
 	res, err := s.DB.Do(ctx, turso.Stmt{
-		SQL: `SELECT lat, lng, geo_precisao, atualizado_em FROM enderecos
+		SQL: `SELECT lat, lng, geo_precisao, atualizado_em, geo_fonte FROM enderecos
 		      WHERE resposta_id = ? AND resposta_id IN (SELECT id FROM respostas WHERE excluido_em IS NULL AND ` + cond + `)`,
 		Args: append([]any{id}, args...),
 	})
@@ -121,6 +122,7 @@ func (s *Store) LerPinoEndereco(ctx context.Context, sc Scope, id int64) (*PinoE
 	}
 	r := res[0].Rows[0]
 	p := &PinoEndereco{Precisao: turso.Str(r, 2), Revisao: turso.Str(r, 3)}
+	p.NoMapa = p.Precisao == GeoManual && len(r) > 4 && turso.Str(r, 4) == FonteManualMapa
 	lat, okLat := r[0].(float64)
 	lng, okLng := r[1].(float64)
 	if okLat && okLng {
@@ -129,6 +131,11 @@ func (s *Store) LerPinoEndereco(ctx context.Context, sc Scope, id int64) (*PinoE
 	return p, nil
 }
 
+// FonteManualMapa marca o ponto salvo com o consentimento que inclui o mapa da Área
+// (Spec 030). Pontos manuais antigos ('manual') foram autorizados só para a ficha e
+// continuam aproximados no mapa. Quando o endereço muda, a fonte é zerada com a coordenada.
+const FonteManualMapa = "manual_mapa"
+
 func (s *Store) SalvarPinoEndereco(ctx context.Context, sc Scope, id int64, lat, lng float64, revisao, usuario string, now time.Time) (bool, error) {
 	cond, args, ok := escopoSQL(sc)
 	if !ok {
@@ -136,7 +143,7 @@ func (s *Store) SalvarPinoEndereco(ctx context.Context, sc Scope, id int64, lat,
 	}
 	quando := now.UTC().Format(time.RFC3339Nano)
 	res, err := s.DB.Do(ctx, turso.Stmt{
-		SQL: `UPDATE enderecos SET lat = ?, lng = ?, geo_fonte = 'manual', geo_precisao = 'manual', geo_em = ?,
+		SQL: `UPDATE enderecos SET lat = ?, lng = ?, geo_fonte = '` + FonteManualMapa + `', geo_precisao = 'manual', geo_em = ?,
 		      atualizado_em = ?, atualizado_por = ?
 		      WHERE resposta_id = ? AND atualizado_em = ? AND resposta_id IN
 		      (SELECT id FROM respostas WHERE excluido_em IS NULL AND ` + cond + `)`,
@@ -174,6 +181,7 @@ func (s *Store) ExcluirEndereco(ctx context.Context, sc Scope, respostaID int64)
 
 // Precisões possíveis da geocodificação.
 const (
+	GeoManual        = "manual"
 	GeoRua           = "rua"
 	GeoBairro        = "bairro"
 	GeoCidade        = "cidade"
@@ -230,6 +238,8 @@ type PontoMapa struct {
 	Lat, Lng *float64
 	Precisao string
 	Pendente bool
+	// NoMapaExato: ponto confirmado na ficha com autorização para aparecer no mapa (Spec 030).
+	NoMapaExato bool
 	// Destaques (Spec 014): células que a pessoa lidera (login de célula ativo ligado ao
 	// cadastro) e células que se reúnem na casa dela. Só células ativas.
 	LiderCelula, CasaCelula []string
@@ -252,7 +262,8 @@ func (s *Store) PontosMapa(ctx context.Context, sc Scope) ([]PontoMapa, error) {
 		return nil, nil
 	}
 	res, err := s.DB.Do(ctx, turso.Stmt{
-		SQL: `SELECT e.resposta_id, e.lat, e.lng, e.geo_precisao, e.geo_em IS NULL, ` + sqlLiderCelula + `, ` + sqlCasaCelula + ` FROM enderecos e
+		SQL: `SELECT e.resposta_id, e.lat, e.lng, e.geo_precisao, e.geo_em IS NULL, ` + sqlLiderCelula + `, ` + sqlCasaCelula + `,
+		      e.geo_precisao = 'manual' AND e.geo_fonte = '` + FonteManualMapa + `' FROM enderecos e
 		      WHERE e.resposta_id IN (SELECT id FROM respostas WHERE excluido_em IS NULL AND ` + cond + `)`,
 		Args: args,
 	})
@@ -271,6 +282,10 @@ func (s *Store) PontosMapa(ctx context.Context, sc Scope) ([]PontoMapa, error) {
 		pend, _ := r[4].(int64)
 		p.Pendente = pend == 1
 		p.LiderCelula, p.CasaCelula = linhasDe(turso.Str(r, 5)), linhasDe(turso.Str(r, 6))
+		if len(r) > 7 {
+			exato, _ := r[7].(int64)
+			p.NoMapaExato = exato == 1
+		}
 		out = append(out, p)
 	}
 	return out, nil

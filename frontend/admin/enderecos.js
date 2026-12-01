@@ -199,9 +199,9 @@ async function abrirEditorPino(r, botao) {
         $('endMsg').textContent = 'Não foi possível abrir o mapa.';
         return;
     }
-    $('endCorpo').innerHTML = `<p class="field-hint">${pino.precisao === 'manual' ? 'Precisão manual confirmada.' : 'Arraste o mapa até alinhar o pino à entrada da casa.'} O ponto exato só aparece nesta ficha.</p>
+    $('endCorpo').innerHTML = `<p class="field-hint">${pino.precisao !== 'manual' ? 'Arraste o mapa até alinhar o pino à entrada da casa.' : pino.noMapa ? 'Ponto confirmado.' : 'Ponto confirmado só para a ficha. Confirme de novo para ele aparecer no mapa da Área.'} O ponto exato aparece nesta ficha e no mapa da Área, só para a liderança que já acompanha esta pessoa.</p>
     <div class="end-pino-palco"><div id="endPinoMapa" class="end-pino-mapa" aria-label="Mapa para ajustar a localização"></div><span class="end-pino-marca" aria-hidden="true"></span></div>
-    <label class="end-consent"><input type="checkbox" id="endPinoConsentimento"><span>A pessoa autorizou salvar o ponto exato na ficha.</span></label>
+    <label class="end-consent"><input type="checkbox" id="endPinoConsentimento"><span>A pessoa autorizou salvar o ponto exato e mostrá-lo no mapa da Área para a liderança.</span></label>
     <div class="end-acoes"><button type="button" id="endPinoSalvar" class="btn-sec solid">Confirmar ponto</button><button type="button" class="btn-link" data-end="cancelar">Cancelar</button></div>`;
     const el = $('endPinoMapa');
     const localizado = pino.lat !== null && pino.lng !== null;

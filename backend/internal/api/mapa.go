@@ -12,9 +12,11 @@ import (
 // ---------------------------------------------------------------------------
 // Mapa de membros (Spec 003)
 // ---------------------------------------------------------------------------
-// A coordenada de cada pessoa nunca sai do servidor. As pessoas são agrupadas
-// numa grade de ~300 m e o navegador recebe só o centro da célula da grade, com
-// a lista de cadastros do grupo (os nomes ele já tem, pelo escopo da lista).
+// A coordenada de cada pessoa não sai do servidor: as pessoas são agrupadas numa
+// grade de ~300 m e o navegador recebe só o centro da célula da grade, com a lista
+// de cadastros do grupo (os nomes ele já tem, pelo escopo da lista). A exceção é o
+// ponto confirmado na ficha com autorização para o mapa (ADR-0005, Spec 030): ele
+// vai arredondado a ~11 m, agrupado só com quem está no mesmo ponto.
 // Posições só pela cidade não entram no mapa (empilhariam todos no centro da
 // cidade): vão para a lista de não localizados, com o motivo.
 
@@ -25,7 +27,8 @@ type grupoMapa struct {
 	Lat        float64 `json:"lat"`
 	Lng        float64 `json:"lng"`
 	Linhas     []int64 `json:"linhas"`
-	PeloBairro int     `json:"peloBairro"` // quantos foram localizados só pelo bairro
+	PeloBairro int     `json:"peloBairro"`      // quantos foram localizados só pelo bairro
+	Exato      bool    `json:"exato,omitempty"` // ponto confirmado e autorizado para o mapa
 }
 
 // centroGrade devolve o centro da célula da grade que contém a coordenada.
@@ -33,7 +36,12 @@ func centroGrade(v float64) float64 {
 	return (math.Floor(v/passoGrade) + 0.5) * passoGrade
 }
 
-type celulaGrade struct{ lat, lng int64 }
+// celulaGrade identifica um grupo: a célula da grade ou, no ponto exato, as
+// coordenadas arredondadas (quem mora junto cai no mesmo grupo e abre em leque).
+type celulaGrade struct {
+	lat, lng int64
+	exato    bool
+}
 
 // agruparMapa separa as pessoas com endereço entre grupos no mapa, localizadas só
 // pela cidade ou não localizadas, e pendentes de geocodificação.
@@ -47,8 +55,17 @@ func agruparMapa(pontos []store.PontoMapa) (grupos []grupoMapa, soCidade, naoLoc
 			naoLocalizados = append(naoLocalizados, p.Linha)
 		case p.Precisao == store.GeoCidade:
 			soCidade = append(soCidade, p.Linha)
+		case p.NoMapaExato:
+			lat, lng := arred(*p.Lat), arred(*p.Lng)
+			k := celulaGrade{int64(math.Round(lat * 1e4)), int64(math.Round(lng * 1e4)), true}
+			g := por[k]
+			if g == nil {
+				g = &grupoMapa{Lat: lat, Lng: lng, Exato: true}
+				por[k] = g
+			}
+			g.Linhas = append(g.Linhas, p.Linha)
 		default:
-			k := celulaGrade{int64(math.Floor(*p.Lat / passoGrade)), int64(math.Floor(*p.Lng / passoGrade))}
+			k := celulaGrade{int64(math.Floor(*p.Lat / passoGrade)), int64(math.Floor(*p.Lng / passoGrade)), false}
 			g := por[k]
 			if g == nil {
 				g = &grupoMapa{Lat: centroGrade(*p.Lat), Lng: centroGrade(*p.Lng)}

@@ -93,3 +93,22 @@ func TestPontosMapaUsaEscopoEDevolveASituacao(t *testing.T) {
 		t.Fatal("escopo vazio deve negar sem consultar")
 	}
 }
+
+// Spec 030: o ponto salvo agora leva a autorização do mapa; o mapa só lê como exato o
+// ponto manual com essa fonte (a fonte é zerada com a coordenada quando o endereço muda).
+func TestPinoNovoMarcaAutorizacaoDoMapa(t *testing.T) {
+	db := &recordingDB{}
+	st := &Store{DB: db}
+	if _, err := st.SalvarPinoEndereco(context.Background(), Scope{Todos: true}, 7, -3.7, -38.5, "rev", "lider", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if sql := db.doCalls[0][0].SQL; !strings.Contains(sql, "geo_fonte = 'manual_mapa', geo_precisao = 'manual'") {
+		t.Fatalf("pino sem a fonte do mapa: %s", sql)
+	}
+	if _, err := st.PontosMapa(context.Background(), Scope{Todos: true}); err != nil {
+		t.Fatal(err)
+	}
+	if sql := db.doCalls[1][0].SQL; !strings.Contains(sql, "e.geo_precisao = 'manual' AND e.geo_fonte = 'manual_mapa'") {
+		t.Fatalf("mapa não distingue a autorização: %s", sql)
+	}
+}

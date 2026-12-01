@@ -86,3 +86,32 @@ func TestAcaoMapaVaziaDevolveListasVazias(t *testing.T) {
 		}
 	}
 }
+
+// Spec 030: o ponto confirmado com autorização para o mapa fica no lugar exato (a ~11 m),
+// separado da grade; quem mora junto cai no mesmo grupo. Ponto manual antigo segue na grade.
+func TestAgruparMapaPontoExatoSoComAutorizacaoDoMapa(t *testing.T) {
+	pontos := []store.PontoMapa{
+		{Linha: 1, Lat: f(-3.731234), Lng: f(-38.521234), Precisao: "manual", NoMapaExato: true},
+		{Linha: 2, Lat: f(-3.731236), Lng: f(-38.521231), Precisao: "manual", NoMapaExato: true}, // mesma casa
+		{Linha: 3, Lat: f(-3.731300), Lng: f(-38.521300), Precisao: store.GeoRua},                // vizinho, aproximado
+		{Linha: 4, Lat: f(-3.731280), Lng: f(-38.521290), Precisao: "manual"},                    // ponto só para a ficha
+	}
+	grupos, _, _, _ := agruparMapa(pontos)
+	if len(grupos) != 2 {
+		t.Fatalf("grupos = %#v", grupos)
+	}
+	var exato, grade *grupoMapa
+	for i := range grupos {
+		if grupos[i].Exato {
+			exato = &grupos[i]
+		} else {
+			grade = &grupos[i]
+		}
+	}
+	if exato == nil || grade == nil || len(exato.Linhas) != 2 || exato.Linhas[0] != 1 || exato.Lat != -3.7312 || exato.Lng != -38.5212 {
+		t.Fatalf("ponto exato: %#v", exato)
+	}
+	if len(grade.Linhas) != 2 || grade.Linhas[0] != 3 || grade.Linhas[1] != 4 || grade.Lat == -3.7313 {
+		t.Fatalf("grade: %#v", grade)
+	}
+}

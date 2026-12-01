@@ -3,7 +3,7 @@
 // pessoa no escopo. Para salvar, é preciso marcar a autorização da pessoa a cada vez.
 
 type EnderecoSalvo = EnderecoForm & { consentimentoEm: string; consentimentoPor: string; atualizadoEm: string; atualizadoPor: string };
-type PinoEndereco = { lat: number | null; lng: number | null; precisao: string; revisao: string };
+type PinoEndereco = { lat: number | null; lng: number | null; precisao: string; revisao: string; noMapa?: boolean };
 type EnderecoResult = ApiResult & { endereco?: EnderecoSalvo | null; pinoEndereco?: PinoEndereco };
 
 const TEXTO_CONSENTIMENTO = 'A pessoa autorizou o uso do endereço para organização das células e pode pedir a remoção a qualquer momento.';
@@ -171,9 +171,9 @@ async function abrirEditorPino(r: Registro, botao: HTMLButtonElement) {
     $('endMsg').textContent = 'Não foi possível abrir o mapa.';
     return;
   }
-  $('endCorpo').innerHTML = `<p class="field-hint">${pino.precisao === 'manual' ? 'Precisão manual confirmada.' : 'Arraste o mapa até alinhar o pino à entrada da casa.'} O ponto exato só aparece nesta ficha.</p>
+  $('endCorpo').innerHTML = `<p class="field-hint">${pino.precisao !== 'manual' ? 'Arraste o mapa até alinhar o pino à entrada da casa.' : pino.noMapa ? 'Ponto confirmado.' : 'Ponto confirmado só para a ficha. Confirme de novo para ele aparecer no mapa da Área.'} O ponto exato aparece nesta ficha e no mapa da Área, só para a liderança que já acompanha esta pessoa.</p>
     <div class="end-pino-palco"><div id="endPinoMapa" class="end-pino-mapa" aria-label="Mapa para ajustar a localização"></div><span class="end-pino-marca" aria-hidden="true"></span></div>
-    <label class="end-consent"><input type="checkbox" id="endPinoConsentimento"><span>A pessoa autorizou salvar o ponto exato na ficha.</span></label>
+    <label class="end-consent"><input type="checkbox" id="endPinoConsentimento"><span>A pessoa autorizou salvar o ponto exato e mostrá-lo no mapa da Área para a liderança.</span></label>
     <div class="end-acoes"><button type="button" id="endPinoSalvar" class="btn-sec solid">Confirmar ponto</button><button type="button" class="btn-link" data-end="cancelar">Cancelar</button></div>`;
   const el = $('endPinoMapa');
   const localizado = pino.lat !== null && pino.lng !== null;

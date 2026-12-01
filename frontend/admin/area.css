@@ -155,6 +155,10 @@ body.na-area .wrap { max-width: none; padding: 0; }
 .cartao-rosto { display: grid; width: 52px; height: 52px; border-radius: 50%; }
 .av.av-c { --av: 52px; }
 .cartao-nome { display: block; font: 700 22px/1.15 var(--ui-sistema); letter-spacing: -0.015em; color: var(--cartao-ink); overflow-wrap: anywhere; }
+.cartao-pos { display: flex; align-items: center; gap: 7px; margin: 0; font: 500 var(--t13)/1.3 var(--sans); color: var(--muted); }
+.cartao-pos::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px dashed currentColor; }
+.cartao-pos.exato { color: var(--action-ink); }
+.cartao-pos.exato::before { border: 0; background: currentColor; box-shadow: 0 0 0 3px var(--action-wash); }
 .cartao-sub { display: block; margin-top: 4px; font: 400 15px/1.3 var(--ui-sistema); color: var(--cartao-sub); }
 .cartao-papeis { display: flex; flex-wrap: wrap; gap: 6px; }
 .cartao-papeis li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: var(--sunken); font-size: 12px; font-weight: 600; }
