@@ -375,7 +375,7 @@ function iniciarLegenda() {
   legendaMapa = L.control({ position: 'bottomright' });
   legendaMapa.onAdd = () => {
     const caixa: HTMLElement = L.DomUtil.create('div', 'mapa-legenda leaflet-control');
-    const aberta = matchMedia('(min-width: 721px)').matches; // no celular nasce recolhida
+    const aberta = false; // nasce recolhida para não cobrir os rostos (Spec 031)
     caixa.innerHTML = `<button type="button" class="lg-botao" aria-expanded="${aberta}" aria-controls="mapaLegendaLista">Legenda ${icone('subir', { classe: 'ic-14' })}</button>`
       + `<ul class="lg-lista" id="mapaLegendaLista"${aberta ? '' : ' hidden'}>${regrasMapa.legenda().map(i => `<li>${marcaLegenda(i)}<span>${esc(i.texto)}</span></li>`).join('')}</ul>`;
     const botao = caixa.querySelector<HTMLButtonElement>('.lg-botao')!;
