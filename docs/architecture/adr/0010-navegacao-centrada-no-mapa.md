@@ -33,3 +33,13 @@ rápido e funcionar sem endereços. Remove código duplicado entre Acompanhar e 
 ## Validação
 Todas as ações de hoje continuam alcançáveis em até dois toques; escopos AREA, SETOR,
 CELULA e DISCIPULADOR conferidos; telas em 390 e 1440 px; teclado e leitor de tela.
+
+## Emenda (Spec 031)
+No computador (a partir de 1024 px de largura e mais de 500 px de altura) a gaveta
+inferior da Área deixa de existir e dá lugar a uma **lista lateral à direita**, recolhível
+por um botão com `aria-expanded`. Ela reaproveita o mesmo conteúdo da gaveta, com a lista
+de pessoas do filtro atual em primeiro lugar; passar o mouse ou focar um nome destaca o
+marcador da pessoa no mapa. O enquadramento automático desconta a lista (e a ferramenta
+aberta, que a substitui à direita), para todos aparecerem no centro. No celular e em tela
+baixa a gaveta continua como antes. Motivo: com tela larga a gaveta cobria o mapa sem
+necessidade e escondia justamente onde se olha para achar alguém.
