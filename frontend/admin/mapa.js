@@ -156,8 +156,9 @@ function iniciarLeaflet() {
     const zoomEmCima = matchMedia('(min-width: 721px) and (min-height: 501px)');
     const zoom = L.control.zoom({ position: zoomEmCima.matches ? 'topright' : 'bottomright' }).addTo(mapaLeaflet);
     zoomEmCima.addEventListener('change', e => zoom.setPosition(e.matches ? 'topright' : 'bottomright'));
-    L.control.scale({ position: 'bottomleft', imperial: false }).addTo(mapaLeaflet);
     mapaLeaflet.attributionControl.setPrefix(false);
+    adicionarControlesDoMapa(); // antes da escala: o "ⓘ" fica embaixo, à esquerda; a legenda ocupa a direita
+    L.control.scale({ position: 'bottomleft', imperial: false, maxWidth: 70 }).addTo(mapaLeaflet);
     // O adaptador do MapLibre precisa de centro e zoom: entra quando o mapa já foi enquadrado.
     if (typeof maplibregl !== 'undefined' && typeof L.maplibreGL === 'function')
         mapaLeaflet.whenReady(() => { if (!iniciarFundoVetorial())
@@ -170,6 +171,70 @@ function iniciarLeaflet() {
     ligarCartaoMapa();
     camadaFerr = L.layerGroup().addTo(mapaLeaflet);
     return true;
+}
+// Spec 031 (R4): créditos recolhidos num "ⓘ" (continuam a um toque), à esquerda junto da escala,
+// e, no celular, "Recentralizar" à direita no lugar do + e − (a legenda dos marcadores também fica
+// à direita, acima). Os controles de um canto entram de baixo para cima: o último fica no alto.
+function adicionarControlesDoMapa() {
+    mapaLeaflet.attributionControl.setPosition('bottomleft');
+    const creditos = mapaLeaflet.attributionControl.getContainer();
+    creditos.id = 'mapaCreditos';
+    const Info = L.Control.extend({
+        options: { position: 'bottomleft' },
+        onAdd() {
+            const caixa = L.DomUtil.create('div', 'leaflet-bar mapa-ctl mapa-info');
+            const b = L.DomUtil.create('button', '', caixa);
+            b.type = 'button';
+            b.textContent = 'ⓘ';
+            b.setAttribute('aria-label', 'Créditos do mapa');
+            b.setAttribute('aria-expanded', 'false');
+            b.setAttribute('aria-controls', 'mapaCreditos');
+            const alternar = (abrir) => b.setAttribute('aria-expanded', String(creditos.classList.toggle('aberta', abrir)));
+            b.addEventListener('click', () => alternar());
+            caixa.addEventListener('keydown', (e) => { if (e.key === 'Escape') {
+                alternar(false);
+                b.focus();
+            } });
+            mapaLeaflet.on('click movestart', () => alternar(false));
+            L.DomEvent.disableClickPropagation(caixa);
+            return caixa;
+        }
+    });
+    const Recentralizar = L.Control.extend({
+        options: { position: 'bottomright' },
+        onAdd() {
+            const caixa = L.DomUtil.create('div', 'leaflet-bar mapa-ctl mapa-recentralizar');
+            const b = L.DomUtil.create('button', '', caixa);
+            b.type = 'button';
+            b.textContent = 'Recentralizar';
+            b.setAttribute('aria-label', 'Recentralizar o mapa para mostrar todos');
+            b.addEventListener('click', recentralizarMapa);
+            L.DomEvent.disableClickPropagation(caixa);
+            return caixa;
+        }
+    });
+    new Info().addTo(mapaLeaflet);
+    new Recentralizar().addTo(mapaLeaflet);
+}
+// Volta ao enquadramento que mostra todos (o mesmo de renderMapa), descontando os painéis.
+function recentralizarMapa() {
+    const pontos = [...(ultimoFiltro?.grupos ?? []).map(g => [g.lat, g.lng]), ...casasNoMapa().map(c => [c.lat, c.lng])];
+    if (!mapaLeaflet || !pontos.length)
+        return;
+    mapaLeaflet.fitBounds(L.latLngBounds(pontos), { maxZoom: ZOOM_ENQUADRAMENTO, ...folgasMapa(), animate: !semMovimento() });
+}
+// Mapa base mais limpo: sem escudos de rodovia e com os rótulos de bairro mais claros (Spec 031).
+// Tolerante: se o estilo mudar e a camada não existir, nada acontece.
+const CAMADAS_ESCUDO = ['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'];
+const CAMADAS_BAIRRO = [['label_other', '#8a909b'], ['label_village', '#767c88']];
+function simplificarFundoVetorial(mapa) {
+    try {
+        CAMADAS_ESCUDO.forEach(id => { if (mapa.getLayer(id))
+            mapa.setLayoutProperty(id, 'visibility', 'none'); });
+        CAMADAS_BAIRRO.forEach(([id, cor]) => { if (mapa.getLayer(id))
+            mapa.setPaintProperty(id, 'text-color', cor); });
+    }
+    catch { /* o fundo segue como veio do estilo */ }
 }
 // O OpenStreetMap entra quando o MapLibre não carregou, não há WebGL ou o estilo falhou.
 function usarFundoOSM() {
@@ -196,6 +261,7 @@ function iniciarFundoVetorial() {
         // Depois disso, um tile que falhe isolado não troca o fundo inteiro.
         let pronto = false;
         mapa.once('idle', () => { pronto = true; });
+        mapa.once('load', () => simplificarFundoVetorial(mapa));
         mapa.on('error', () => { if (camadaVetorial === camada && !pronto)
             usarFundoOSM(); });
         return true;

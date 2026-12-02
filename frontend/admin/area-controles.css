@@ -1,1 +1,70 @@
-/* Spec 031: area-controles. */
+/* Spec 031: area-controles (T004). Controles do mapa, bloco de filtros e cabeçalho. */
+
+/* ── Título só para leitores de tela ── */
+.area-palco .area-titulo { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 721px) and (min-height: 501px) {
+  /* Sem o título, a faixa dos filtros encolhe e o mapa sobe */
+  .area-palco { --area-cab: 68px; }
+  .area-palco .area-filtros, .area-palco.modo-ferr .area-filtros { top: 8px; right: auto; max-width: calc(100% - 32px); }
+}
+
+/* ── Bloco de filtros: fundo próprio, para não se perder no mapa ── */
+.area-palco .area-filtros { align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: var(--shadow-card); pointer-events: auto; }
+@supports (backdrop-filter: blur(1px)) {
+  .area-palco .area-filtros { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(10px) saturate(1.2); }
+}
+.area-palco .area-modos { border: 0; box-shadow: none; background: transparent; padding: 0; }
+
+/* Selects de setor e célula em estilo chip */
+.area-palco .area-filtros select.input { flex: 0 1 auto; width: auto; max-width: 220px; min-height: calc(var(--control-height) - 4px); padding-left: 14px; border-color: var(--line); border-radius: 999px; background-color: var(--white); background-position: right 12px center; box-shadow: none; color: var(--navy); font-weight: 600; }
+.area-palco .area-filtros select.input:has(option:checked:not([value=""])) { border-color: var(--navy); }
+.area-palco .area-filtros select.input:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.area-filtros-folha { display: contents; }
+.area-filtros-btn { display: none; }
+
+/* ── Zoom, créditos e escala ── */
+.area-canvas .leaflet-bar.mapa-ctl, .area-canvas .leaflet-bar.leaflet-control-zoom { border: 0; border-radius: 12px; background: var(--white); box-shadow: 0 2px 10px rgba(20, 36, 61, 0.2); overflow: hidden; }
+.area-canvas .leaflet-control-zoom { margin-top: 16px; margin-right: 16px; }
+.area-canvas .leaflet-bar.leaflet-control-zoom a { width: 40px; height: 40px; border-bottom-color: var(--line); background-color: var(--white); color: var(--navy); font-size: 20px; line-height: 40px; }
+.area-canvas .mapa-ctl button { display: block; min-width: 40px; min-height: 40px; padding: 0 12px; background: transparent; color: var(--navy); font: 600 13px/1 var(--sans); }
+.area-canvas .mapa-ctl button:focus-visible { outline: var(--focus); outline-offset: -3px; }
+.area-canvas .mapa-info { margin-bottom: 12px; }
+.area-canvas .mapa-info button { padding: 0; font-size: 20px; }
+.area-canvas .mapa-recentralizar { display: none; }
+
+/* Créditos recolhidos: abrem à direita do "ⓘ" (canto inferior esquerdo, junto da escala) */
+.area-canvas .leaflet-control-attribution { display: none; }
+.area-canvas .leaflet-control-attribution.aberta { display: block; position: absolute; left: 100%; bottom: 0; width: max-content; max-width: min(280px, calc(100vw - 120px)); margin: 0 0 12px 6px; padding: 8px 10px; border-radius: 10px; background: var(--white); box-shadow: 0 2px 10px rgba(20, 36, 61, 0.2); color: var(--navy); font-size: 12px; line-height: 1.5; }
+.area-canvas .leaflet-control-attribution a { color: var(--action); }
+
+/* Escala discreta */
+.area-canvas .leaflet-control-scale-line { padding: 0 4px; border-width: 1px; border-color: rgba(20, 36, 61, 0.4); background: rgba(255, 255, 255, 0.6); color: rgba(20, 36, 61, 0.7); font-size: 10px; line-height: 1.3; text-shadow: none; }
+
+/* ── Celular: zoom vira "Recentralizar" e os filtros ficam atrás de um botão ── */
+@media (max-width: 720px) {
+  .area-canvas .leaflet-control-zoom { display: none; }
+  .area-canvas .mapa-recentralizar { display: block; margin-bottom: 8px; }
+
+  .area-palco .area-filtros { gap: 6px; }
+  .area-palco .area-modos { flex: 1 1 0; min-width: 0; width: auto; }
+  .area-palco .area-modos button { padding: 0 10px; }
+  .area-filtros-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: calc(var(--control-height) - 4px); padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--navy); font-size: var(--t13); font-weight: 600; }
+  .area-filtros-btn[aria-expanded="true"] { border-color: var(--navy); }
+  .area-filtros-btn:focus-visible { outline: var(--focus); outline-offset: 2px; }
+  .area-filtros-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--navy); color: var(--white); font-size: 12px; line-height: 1; }
+  .area-filtros-n[hidden] { display: none; }
+  .area-filtros-folha { display: none; flex: 1 1 100%; gap: 6px; }
+  .area-filtros-folha.aberta { display: flex; }
+  .area-palco .area-filtros select.input { flex: 1 1 0; max-width: none; min-width: 0; }
+  /* Sem nenhum seletor disponível (escopo pequeno), não há o que abrir */
+  .area-palco .area-filtros:not(:has(select:not(.hidden))) .area-filtros-btn { display: none; }
+}
+
+/* ── Cabeçalho (telas sem a barra lateral): nome sempre visível, "Sair" afastado ── */
+@media (max-width: 1023px) {
+  .topbar #whoami { display: flex; min-width: 0; }
+  .topbar #whoami .who-nome { flex: 0 1 auto; min-width: 0; overflow: hidden; color: rgba(255, 255, 255, 0.92); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar #whoami .who-papel { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .sidebar-actions { margin-left: 14px; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.16); }
+  .topbar #btnLogout { min-width: 36px; min-height: 36px; padding: 0; color: rgba(255, 255, 255, 0.6); }
+}
