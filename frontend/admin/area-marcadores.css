@@ -1,1 +1,34 @@
-/* Spec 031: area-marcadores. */
+/* Spec 031 (T001): marcadores do mapa — anel, selo do grupo, rótulos e legenda. */
+
+/* Anel do rosto: cor da célula (--cel vem do data-cor do .rp); sem célula, cinza tracejado */
+.rp:not(.rp-casa) .av.av-pin { border-width: 3px; }
+.rp-sem-celula .av.av-pin { border-style: dashed; border-color: #7d7a70; }
+
+/* Grupo: um selo único "N !" no canto do conjunto de rostos, no lugar de vários "!" */
+.rostos-pin { position: relative; }
+.rp-cuidado-grupo { position: absolute; top: -8px; right: -10px; z-index: 3; box-sizing: border-box; width: auto; min-width: 20px; height: 20px; padding: 0 6px; border-width: 2px; border-radius: 99px; font-size: var(--t12); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); white-space: nowrap; }
+
+/* Rótulos um pouco maiores */
+.rp-nome { font-size: var(--t13); }
+.rp-folha-nome { font-size: var(--t13); }
+@media (any-pointer: coarse), (max-width: 720px) {
+  .rp-nome, .rp-folha-nome { font-size: var(--t14); }
+}
+
+/* Legenda recolhível, no canto de baixo à direita */
+.mapa-legenda { max-width: min(290px, calc(100vw - 32px)); background: var(--white); color: var(--ink); border-radius: 12px; box-shadow: 0 1px 2px rgba(19, 42, 76, 0.12), 0 4px 12px rgba(19, 42, 76, 0.14); font: 600 var(--t12)/1.3 var(--sans); }
+.lg-botao { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; background: none; border: 0; border-radius: 12px; color: inherit; font: 700 var(--t12)/1 var(--sans); cursor: pointer; }
+.lg-botao:focus-visible { outline: 3px solid var(--coral-ink); outline-offset: 2px; }
+.lg-botao .ic { color: var(--muted); }
+.lg-botao[aria-expanded="true"] .ic { transform: rotate(180deg); }
+@media (any-pointer: coarse) { .lg-botao { min-height: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .lg-botao .ic { transition: transform 160ms var(--ease-out, ease-out); } }
+.lg-lista { list-style: none; margin: 0; padding: 2px 12px 10px; display: grid; gap: 8px; }
+.lg-lista[hidden] { display: none; }
+.lg-lista li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 8px; }
+.lg-lista li > :first-child { justify-self: center; }
+.lg-selo { display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--selo); color: #fff; font-size: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.lg-selo .ic { display: block; }
+.lg-cuidado { width: auto; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 99px; white-space: nowrap; }
+.lg-anel { width: 22px; height: 22px; box-sizing: border-box; border: 3px solid var(--cel, var(--line-strong)); border-radius: 50%; background: #ebe9e2; }
+.lg-anel-sem { border-style: dashed; border-color: #7d7a70; }

@@ -58,11 +58,16 @@ function selosHtml(r) {
         return selo ? `<span class="selo selo-${k}" data-selo="${selo}">${icone(selo, { rotulo: regrasMapa.NOME_SELO[selo] })}</span>` : '';
     }).join('');
 }
-// Rosto do pino: anel na cor da célula (neutro para líder de área ou setor), anel grosso na
-// casa da célula e os selos
-function rostoPin(r, cor) {
+// Anel do rosto (Spec 031): cor da célula; neutro para líder de área ou setor; cinza tracejado
+// sem célula. Na multiplicação, o anel é o do grupo A ou B.
+const anelDoRosto = (r) => grupoMult(r.linha) ? 'celula'
+    : regrasMapa.anel({ lider: regrasLideranca.ehLider(r), celula: String(r.celula || '') });
+// Rosto do pino: anel, anel grosso na casa da célula e os selos. Num grupo, o "!" de cada
+// rosto dá lugar ao selo único do grupo (comAviso: false).
+function rostoPin(r, cor, comAviso = true) {
     const casa = regrasMapa.selos(pessoaNoMapa(r)).baixo === 'casa';
-    return `<span class="rp${casa ? ' rp-casa' : ''}" data-cor="${cor}">${avatar(r, 'av-pin')}${selosHtml(r)}${seloCuidado(r)}</span>`;
+    const anel = anelDoRosto(r);
+    return `<span class="rp${casa ? ' rp-casa' : ''}${anel === 'sem-celula' ? ' rp-sem-celula' : ''}" data-cor="${cor}">${avatar(r, 'av-pin')}${selosHtml(r)}${comAviso ? seloCuidado(r) : ''}</span>`;
 }
 // "Ana Souza, líder de setor" para os rótulos acessíveis
 function nomeComPapel(r) {
@@ -306,12 +311,48 @@ function desenharGrupos(f) {
     ultimoFiltro = f;
     desenharNaTela();
 }
+// ══ Legenda (Spec 031) ══
+// Canto do mapa, recolhível: o que significam os selos e o anel do rosto. Nasce no primeiro
+// desenho (o Leaflet já existe) e os ícones vêm do pacote (icone), nunca escritos à mão.
+let legendaMapa = null;
+const marcaLegenda = (i) => {
+    if (i.tipo === 'cuidado')
+        return '<span class="rp-cuidado lg-cuidado" aria-hidden="true">!</span>';
+    if (i.tipo === 'grupo')
+        return '<span class="rp-cuidado lg-cuidado" aria-hidden="true">2 !</span>';
+    if (i.tipo === 'selo')
+        return `<span class="lg-selo" data-selo="${i.selo}" aria-hidden="true">${icone(i.selo)}</span>`;
+    return `<span class="lg-anel${i.anel === 'sem-celula' ? ' lg-anel-sem' : ''}" aria-hidden="true"${i.anel === 'celula' ? ` data-cor="${regrasCelula.cor('', 2)}"` : ''}></span>`;
+};
+function iniciarLegenda() {
+    if (legendaMapa || !mapaLeaflet)
+        return;
+    legendaMapa = L.control({ position: 'bottomright' });
+    legendaMapa.onAdd = () => {
+        const caixa = L.DomUtil.create('div', 'mapa-legenda leaflet-control');
+        const aberta = matchMedia('(min-width: 721px)').matches; // no celular nasce recolhida
+        caixa.innerHTML = `<button type="button" class="lg-botao" aria-expanded="${aberta}" aria-controls="mapaLegendaLista">Legenda ${icone('subir', { classe: 'ic-14' })}</button>`
+            + `<ul class="lg-lista" id="mapaLegendaLista"${aberta ? '' : ' hidden'}>${regrasMapa.legenda().map(i => `<li>${marcaLegenda(i)}<span>${esc(i.texto)}</span></li>`).join('')}</ul>`;
+        const botao = caixa.querySelector('.lg-botao');
+        const lista = caixa.querySelector('.lg-lista');
+        botao.addEventListener('click', () => {
+            const abrir = botao.getAttribute('aria-expanded') !== 'true';
+            botao.setAttribute('aria-expanded', String(abrir));
+            lista.hidden = !abrir;
+        });
+        L.DomEvent.disableClickPropagation(caixa);
+        L.DomEvent.disableScrollPropagation(caixa);
+        return caixa;
+    };
+    legendaMapa.addTo(mapaLeaflet);
+}
 // Agrupamento por zoom (padrão de mercado): áreas que se cobririam na tela viram um só
 // marcador. Tocar nele aproxima o mapa até separar; gente no mesmo ponto abre em leque.
 function desenharNaTela() {
     const f = ultimoFiltro;
     if (!f || !mapaLeaflet)
         return;
+    iniciarLegenda();
     fecharLeque(false);
     mapaLeaflet.closePopup();
     camadaGrupos.clearLayers();
@@ -338,11 +379,14 @@ function desenharNaTela() {
         const rotulo = partes.length > 1
             ? `${regrasMapa.pessoas(total)} em ${partes.length} áreas próximas: ${pessoas.map(nomeDoMarcador).join('; ')}. Aproximar o mapa.`
             : `${partes[0].g.exato ? 'Ponto confirmado' : 'Área aproximada'}: ${pessoas.map(nomeDoMarcador).join('; ')}${total > 1 ? '. Abrir em leque.' : ''}`;
-        const conta = total > 3 ? `<span class="rp-conta" aria-hidden="true">+${total - 3}</span>` : '';
-        const rostosHtml = pessoas.slice(0, 3).map(r => rostoPin(r, corNoMapa(r))).join('') + conta;
+        const { mostrar, resto } = regrasMapa.rostosDoGrupo(total);
+        const conta = resto ? `<span class="rp-conta" aria-hidden="true">+${resto}</span>` : '';
+        const semDisc = regrasMapa.seloDoGrupo(total, pessoas.filter(r => naLente('semDisc', r)).length);
+        const seloGrupo = semDisc ? `<span class="rp-cuidado rp-cuidado-grupo" aria-hidden="true" title="${esc(semDisc.titulo)}">${semDisc.texto}</span>` : '';
+        const rostosHtml = pessoas.slice(0, mostrar).map(r => rostoPin(r, corNoMapa(r), total === 1)).join('') + conta + seloGrupo;
         // Juntos, mostra quantos são; os nomes aparecem separados no leque
         const nomeHtml = `<span class="rp-nome${total > 1 ? ' rp-conta-nome' : ''}">${total > 1 ? regrasMapa.pessoas(total) : esc(nomeCurto(pessoas[0]))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}</span>`;
-        const larg = Math.max(toque ? 48 : 44, Math.round(t + 6 + (Math.min(total, 3) - 1 + (conta ? 0.8 : 0)) * t * 0.55));
+        const larg = Math.max(toque ? 48 : 44, Math.round(t + 6 + (mostrar - 1 + (conta ? 0.8 : 0)) * t * 0.55));
         const classes = ['mapa-grupo', acesas.length || estado.lente === 'todos' ? '' : 'apagado', animar || jaDesenhou ? '' : 'surge'].filter(Boolean).join(' ');
         const m = L.marker([pos.lat, pos.lng], {
             icon: L.divIcon({ className: classes, html: `<span class="rostos-pin">${rostosHtml}</span>${nomeHtml}`, iconSize: [larg, t + 30], iconAnchor: [larg / 2, Math.round(t / 2) + 3] }),
