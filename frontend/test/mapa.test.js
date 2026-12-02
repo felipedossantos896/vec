@@ -128,3 +128,44 @@ test('leque abre mais largo para caber o nome inteiro', () => {
     assert.ok(Math.abs(p[i].x - p[j].x) >= 200 || Math.abs(p[i].y - p[j].y) >= 36 * 1.7, `${i} e ${j} se cobrem`);
   }
 });
+
+test('anel do rosto: célula, neutro para liderança e cinza tracejado sem célula (Spec 031)', () => {
+  assert.equal(regras.anel({ lider: false, celula: 'Hope' }), 'celula');
+  assert.equal(regras.anel({ lider: false, celula: '' }), 'sem-celula');
+  assert.equal(regras.anel({ lider: false }), 'sem-celula');
+  assert.equal(regras.anel({ lider: false, celula: '  ' }), 'sem-celula');
+  assert.equal(regras.anel({ lider: true, celula: '' }), 'neutro');
+  assert.equal(regras.anel({ lider: true, celula: 'Hope' }), 'neutro');
+});
+
+test('grupo mostra até 3 rostos e depois +N (Spec 031)', () => {
+  const g = n => JSON.parse(JSON.stringify(regras.rostosDoGrupo(n)));
+  assert.deepEqual(g(1), { mostrar: 1, resto: 0 });
+  assert.deepEqual(g(3), { mostrar: 3, resto: 0 });
+  assert.deepEqual(g(4), { mostrar: 3, resto: 1 });
+  assert.deepEqual(g(10), { mostrar: 3, resto: 7 });
+  assert.deepEqual(g(0), { mostrar: 0, resto: 0 });
+});
+
+test('selo único do grupo conta quem está sem discipulador (Spec 031)', () => {
+  assert.equal(regras.seloDoGrupo(5, 0), null);
+  assert.equal(regras.seloDoGrupo(1, 1), null); // sozinho, vale o "!" do próprio rosto
+  assert.deepEqual(JSON.parse(JSON.stringify(regras.seloDoGrupo(2, 1))), { texto: '1 !', titulo: '1 pessoa sem discipulador neste grupo' });
+  assert.deepEqual(JSON.parse(JSON.stringify(regras.seloDoGrupo(6, 4))), { texto: '4 !', titulo: '4 pessoas sem discipulador neste grupo' });
+});
+
+test('legenda explica sem discipulador, grupo, os quatro selos e os dois anéis (Spec 031)', () => {
+  const itens = JSON.parse(JSON.stringify(regras.legenda()));
+  assert.deepEqual(itens.map(i => i.tipo), ['cuidado', 'grupo', 'selo', 'selo', 'selo', 'selo', 'anel', 'anel']);
+  assert.deepEqual(itens.filter(i => i.tipo === 'selo').map(i => i.selo), ['area', 'setor', 'celula', 'casa']);
+  assert.deepEqual(itens.filter(i => i.tipo === 'anel').map(i => i.anel), ['celula', 'sem-celula']);
+  assert.ok(itens.every(i => i.texto.length > 0));
+});
+
+test('desenho do mapa usa as regras do grupo e da legenda (Spec 031)', () => {
+  const fonte = fs.readFileSync('frontend/src/admin/mapa.ts', 'utf8');
+  assert.match(fonte, /regrasMapa\.rostosDoGrupo\(total\)/);
+  assert.match(fonte, /regrasMapa\.seloDoGrupo\(/);
+  assert.match(fonte, /regrasMapa\.legenda\(\)/);
+  assert.match(fonte, /rp-sem-celula/);
+});

@@ -10,6 +10,12 @@ type DestaqueMapa = { liderCelula: string[]; casaCelula: string[] };
 type DadosMapa = { grupos: GrupoMapa[]; soCidade: number[]; naoLocalizados: number[]; pendentes: number[]; destaques?: Record<string, DestaqueMapa> };
 type PessoaNoMapa = { papel?: string; setor?: string; destaque?: DestaqueMapa };
 type SeloMapa = 'area' | 'setor' | 'celula' | 'casa';
+type AnelMapa = 'celula' | 'neutro' | 'sem-celula';
+type ItemLegenda =
+  | { tipo: 'cuidado'; texto: string }
+  | { tipo: 'grupo'; texto: string }
+  | { tipo: 'selo'; selo: SeloMapa; texto: string }
+  | { tipo: 'anel'; anel: AnelMapa; texto: string };
 type MapaFiltrado = {
   grupos: GrupoMapa[]; soCidade: number[]; naoLocalizados: number[]; pendentes: number[];
   semEndereco: number[]; noMapa: number;
@@ -101,6 +107,38 @@ const regrasMapa = {
     const d = p.destaque;
     const cima: SeloMapa | undefined = p.papel === 'lider_area' ? 'area' : p.papel === 'lider_setor' ? 'setor' : d && d.liderCelula.length ? 'celula' : undefined;
     return { ...(cima ? { cima } : {}), ...(d && d.casaCelula.length ? { baixo: 'casa' as SeloMapa } : {}) };
+  },
+
+  // Anel do rosto (Spec 031): na cor da célula; neutro para líder de área ou de setor (a
+  // liderança já aparece no selo); cinza tracejado para quem não tem célula.
+  anel(p: { lider: boolean; celula?: string }): AnelMapa {
+    return p.lider ? 'neutro' : (p.celula || '').trim() ? 'celula' : 'sem-celula';
+  },
+
+  // Grupo de pessoas no mesmo ponto (ou perto na tela): até MAX_ROSTOS rostos e depois "+N".
+  MAX_ROSTOS: 3,
+  rostosDoGrupo(total: number): { mostrar: number; resto: number } {
+    const mostrar = Math.max(0, Math.min(total, regrasMapa.MAX_ROSTOS));
+    return { mostrar, resto: Math.max(0, total - mostrar) };
+  },
+
+  // Selo único do grupo: quantas pessoas ali estão sem discipulador ("2 !"), em vez de um "!"
+  // em cada rosto. Sozinha, a pessoa mantém o "!" do próprio rosto; sem ninguém, não há selo.
+  seloDoGrupo(total: number, semDiscipulador: number): { texto: string; titulo: string } | null {
+    if (total < 2 || semDiscipulador < 1) return null;
+    return { texto: `${semDiscipulador} !`, titulo: `${semDiscipulador} ${semDiscipulador === 1 ? 'pessoa sem discipulador' : 'pessoas sem discipulador'} neste grupo` };
+  },
+
+  // Legenda do mapa (Spec 031): o que cada selo e o anel querem dizer
+  legenda(): ItemLegenda[] {
+    const selos = (['area', 'setor', 'celula', 'casa'] as const).map((selo): ItemLegenda => ({ tipo: 'selo', selo, texto: regrasMapa.NOME_SELO[selo] }));
+    return [
+      { tipo: 'cuidado', texto: 'Sem discipulador' },
+      { tipo: 'grupo', texto: 'Grupo: quantas pessoas estão sem discipulador' },
+      ...selos,
+      { tipo: 'anel', anel: 'celula', texto: 'Anel colorido: a célula da pessoa' },
+      { tipo: 'anel', anel: 'sem-celula', texto: 'Anel cinza tracejado: sem célula' }
+    ];
   },
 
   NOME_SELO: { area: 'Líder de área', setor: 'Líder de setor', celula: 'Líder de célula', casa: 'Casa da célula' } as Record<SeloMapa, string>,
