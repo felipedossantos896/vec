@@ -31,3 +31,39 @@ test('rótulo do ponto e link do WhatsApp', () => {
   assert.equal(regras.whatsapp('123'), '');
   assert.equal(regras.whatsapp(undefined), '');
 });
+
+test('visão geral: os três números são filtros, na ordem das lentes', () => {
+  const c = regras.cartoes({ todos: 15, semDisc: 7, servir: 12 }, 'semDisc');
+  assert.deepEqual([...c.map(x => x.lente)], ['todos', 'semDisc', 'servir']);
+  assert.deepEqual([...c.map(x => x.rotulo)], ['Pessoas', 'Sem discipulador', 'Prontos para servir']);
+  assert.deepEqual([...c.map(x => x.n)], [15, 7, 12]);
+  assert.deepEqual([...c.map(x => x.ativo)], [false, true, false]);
+  assert.deepEqual([...c.map(x => x.chip)], ['15 pessoas', '7 sem discipulador', '12 prontos']);
+});
+
+test('visão geral: alerta só quando há gente sem discipulador', () => {
+  assert.equal(regras.cartoes({ todos: 5, semDisc: 2, servir: 0 }, 'todos')[1].alerta, true);
+  assert.equal(regras.cartoes({ todos: 5, semDisc: 0, servir: 0 }, 'todos')[1].alerta, false);
+  assert.equal(regras.cartoes({}, 'todos').every(x => x.n === 0 && !x.alerta), true);
+  assert.equal(regras.cartoes({ todos: 5, semDisc: 2, servir: 3 }, 'todos').filter(x => x.alerta).length, 1);
+});
+
+test('chip no singular e no plural', () => {
+  assert.equal(regras.chip('todos', 1), '1 pessoa');
+  assert.equal(regras.chip('servir', 1), '1 pronto');
+  assert.equal(regras.chip('semDisc', 1), '1 sem discipulador');
+  assert.equal(regras.chip('todos', 0), '0 pessoas');
+});
+
+test('trocar de filtro: tocar no selecionado volta para todos', () => {
+  assert.equal(regras.proximaLente('todos', 'semDisc'), 'semDisc');
+  assert.equal(regras.proximaLente('semDisc', 'semDisc'), 'todos');
+  assert.equal(regras.proximaLente('semDisc', 'servir'), 'servir');
+  assert.equal(regras.proximaLente('todos', 'todos'), 'todos');
+  assert.equal(regras.proximaLente('semDisc', 'inexistente'), 'todos');
+});
+
+test('linha "Sem célula" só aparece quando há alguém', () => {
+  assert.equal(regras.linhaSemCelula(3), 'Sem célula: 3');
+  assert.equal(regras.linhaSemCelula(0), '');
+});

@@ -5,21 +5,51 @@ function naLente(lente: string, r: Registro): boolean {
   return true;
 }
 
+const ICONE_LENTE: Record<string, string> = { todos: 'pessoas', semDisc: 'aviso', servir: 'feito' };
+
 function renderPainelArea(base: Registro[]) {
   const celulas = [...new Set(base.map(r => r.celula).filter(Boolean))] as string[];
-  const lentes = regrasArea.LENTES.map(([k, rotulo]) => {
-    const n = k === 'todos' ? base.length : base.filter(r => naLente(k, r)).length;
-    return `<li><button type="button" class="lente${estado.lente === k ? ' on' : ''}" data-lente="${k}" aria-pressed="${estado.lente === k}"><span>${rotulo}</span><b>${n}</b></button></li>`;
-  }).join('');
-  // Cada célula da legenda filtra o mapa; um segundo clique volta para todas.
+  const contagens = Object.fromEntries(regrasArea.LENTES.map(([k]) => [k, k === 'todos' ? base.length : base.filter(r => naLente(k, r)).length]));
+  const cartoes = regrasArea.cartoes(contagens, estado.lente);
+  // Os números do topo são os filtros do mapa (Spec 031 R2); a gaveta do celular repete o resumo em chips.
+  const cards = cartoes.map(c =>
+    `<li><button type="button" class="ap-card${c.alerta ? ' alerta' : ''}" data-lente="${c.lente}" aria-pressed="${c.ativo}">${icone(ICONE_LENTE[c.lente] || '')}<b>${c.n}</b><span>${c.rotulo}</span></button></li>`).join('');
+  renderChipsGaveta(cartoes);
+  // Cada célula da lista filtra o mapa; um segundo clique volta para todas.
   const legenda = celulas.sort((a, b) => a.localeCompare(b, 'pt-BR')).map(c =>
     `<li><button type="button" class="ap-cel" data-cel="${esc(c)}" aria-pressed="${estado.celula === c}">${celulaChip(c)}<b>${base.filter(r => r.celula === c).length}</b></button></li>`).join('');
-  const faltamDiscipuladores = base.filter(r => naLente('semDisc', r)).length;
-  $('areaPainel').innerHTML = `<h2>Visão geral</h2><div class="ap-stats"><div>${icone('pessoas')}<b>${base.length}</b><span>Pessoas</span></div><div>${icone('casa')}<b>${celulas.length}</b><span>Células</span></div><div>${icone('aviso')}<b>${faltamDiscipuladores}</b><span>Sem discipulador</span></div></div>
-    <p class="ap-kick">Filtrar o mapa</p><ul class="ap-lentes">${lentes}</ul>
-    ${legenda ? `<p class="ap-kick">${estado.celula ? 'Célula selecionada' : 'Células'}</p><ul class="ap-leg">${legenda}</ul>` : ''}
-    ${celulasNova().length ? `<div class="ap-ferr"><button type="button" data-nova-pessoa>Nova pessoa ${icone('mais', { classe: 'ic-16' })}</button></div>` : ''}`;
+  const semCelula = regrasArea.linhaSemCelula(base.filter(SITUACOES.semCelula.f).length);
+  const lista = legenda + (semCelula ? `<li class="ap-sem">${semCelula}</li>` : '');
+  $('areaPainel').innerHTML = `<h2>Visão geral</h2><ul class="ap-cards">${cards}</ul>
+    ${lista ? `<p class="ap-kick">${estado.celula ? 'Célula selecionada' : 'Células'}</p><ul class="ap-leg">${lista}</ul>` : ''}
+    ${celulasNova().length ? `<div class="ap-ferr"><button type="button" class="b-pri" data-nova-pessoa>${icone('mais')} Nova pessoa</button></div>` : ''}`;
   $('areaSub').textContent = `${plural(base.length, 'pessoa', 'pessoas')} em ${plural(celulas.length, 'célula', 'células')}. Selecione um rosto para ver a pessoa e agir.`;
+}
+
+// Celular: a gaveta recolhida mostra os mesmos números como chips. Ficam num elemento próprio
+// logo após a alça, porque a alça é um botão e botão dentro de botão não é válido.
+function renderChipsGaveta(cartoes: CartaoLente[]) {
+  let chips = document.getElementById('gvChips');
+  if (!chips) {
+    chips = document.createElement('div');
+    chips.id = 'gvChips';
+    chips.className = 'gv-chips';
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Filtrar o mapa');
+    $('gvAlca').insertAdjacentElement('afterend', chips);
+    chips.addEventListener('click', e => {
+      const lente = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-lente]') : null;
+      if (lente) trocarLente(lente.dataset.lente || 'todos', '#gvChips');
+    });
+  }
+  chips.innerHTML = cartoes.map(c =>
+    `<button type="button" class="gv-chip${c.alerta ? ' alerta' : ''}" data-lente="${c.lente}" aria-pressed="${c.ativo}">${c.chip}</button>`).join('');
+}
+
+function trocarLente(clicada: string, raiz: string) {
+  estado.lente = regrasArea.proximaLente(estado.lente, clicada);
+  renderArea(); renderMapa();
+  document.querySelector<HTMLButtonElement>(`${raiz} [data-lente="${clicada}"]`)?.focus();
 }
 
 function renderArea() {
@@ -33,12 +63,7 @@ function renderArea() {
 $('areaPainel').addEventListener('click', e => {
   const alvo = e.target instanceof Element ? e.target : null;
   const lente = alvo?.closest<HTMLElement>('[data-lente]');
-  if (lente) {
-    estado.lente = lente.dataset.lente || 'todos';
-    renderArea(); renderMapa();
-    $('areaPainel').querySelector<HTMLButtonElement>(`[data-lente="${estado.lente}"]`)?.focus();
-    return;
-  }
+  if (lente) { trocarLente(lente.dataset.lente || 'todos', '#areaPainel'); return; }
   const cel = alvo?.closest<HTMLElement>('[data-cel]');
   if (cel) {
     const nome = cel.dataset.cel || '';

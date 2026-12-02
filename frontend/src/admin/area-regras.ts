@@ -3,10 +3,39 @@
 // link do WhatsApp. Sem DOM, para serem testadas em Node.
 
 type PessoaArea = { nome: string; diasSemContato: number | null; semDiscipulador: boolean; naoBatizado: boolean; semCelula: boolean };
+// Um número da visão geral: é o cartão do painel, o chip da gaveta e o filtro do mapa (Spec 031 R2).
+type CartaoLente = { lente: string; rotulo: string; n: number; ativo: boolean; alerta: boolean; chip: string };
 
 const regrasArea = {
   LENTES: [['todos', 'Todos'], ['semDisc', 'Sem discipulador'], ['servir', 'Prontos para servir']] as [string, string][],
   DIAS_ALERTA: 60,
+
+  // Texto curto do chip da gaveta recolhida: "15 pessoas", "7 sem discipulador", "12 prontos".
+  chip(lente: string, n: number): string {
+    if (lente === 'semDisc') return `${n} sem discipulador`;
+    if (lente === 'servir') return `${n} ${n === 1 ? 'pronto' : 'prontos'}`;
+    return `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+  },
+
+  // Os três números do topo, na ordem de LENTES. `contagens` traz o total de cada lente.
+  // "Sem discipulador" vira alerta (fundo laranja) quando maior que zero.
+  cartoes(contagens: Record<string, number>, atual: string): CartaoLente[] {
+    return regrasArea.LENTES.map(([lente, rotulo]) => {
+      const n = contagens[lente] || 0;
+      return { lente, rotulo: lente === 'todos' ? 'Pessoas' : rotulo, n, ativo: lente === atual, alerta: lente === 'semDisc' && n > 0, chip: regrasArea.chip(lente, n) };
+    });
+  },
+
+  // Tocar no filtro já selecionado volta para todos; lente desconhecida também.
+  proximaLente(atual: string, clicada: string): string {
+    if (!regrasArea.LENTES.some(([k]) => k === clicada)) return 'todos';
+    return clicada === atual ? 'todos' : clicada;
+  },
+
+  // Linha da lista de células; vazia quando todos têm célula.
+  linhaSemCelula(n: number): string {
+    return n > 0 ? `Sem célula: ${n}` : '';
+  },
 
   // Quanto maior, mais urgente: tempo sem contato pesa mais; sem contato nenhum conta
   // como o mais longo; sem discipulador, sem célula e sem batismo somam.
