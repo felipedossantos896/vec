@@ -99,7 +99,7 @@
         </button>
         <button type="button" role="tab" class="hidden" id="tabConfig" data-aba="config" aria-selected="false" tabindex="-1">
           <span class="ic-slot ic-18" data-ic="ajustes"></span>
-          <span class="t-longo">Configurações</span><span class="t-curto">Ajustes</span>
+          Ajustes
         </button>
       </nav>
       <div class="sidebar-actions">
@@ -121,7 +121,7 @@
       <p class="sr-only" id="areaSub">As pessoas onde elas estão, por célula.</p>
       <!-- Spec 016: o mapa ocupa a tela; filtros e painel flutuam; o resto fica na gaveta -->
       <section class="area-palco" id="areaPalco" aria-label="Mapa da área">
-        <h1 class="area-titulo">Mapa da área</h1>
+        <h1 class="area-titulo sr-only">Mapa da área</h1>
         <div id="mapaCanvas" class="mapa-canvas area-canvas" role="region" aria-label="Mapa com as pessoas da área, em áreas de cerca de 300 m"></div>
         <div class="filters ui-filter-bar area-filtros" role="group" aria-label="Filtros da área">
           <div class="area-modos" id="areaModos" role="group" aria-label="Modo do mapa">
@@ -129,8 +129,11 @@
             <button type="button" data-modo="multPainel" aria-pressed="false">Grupos</button>
             <button type="button" data-modo="anfPainel" aria-pressed="false">Casas</button>
           </div>
-          <select class="input" id="aSetor" aria-label="Filtrar por setor"></select>
-          <select class="input" id="aCelula" aria-label="Filtrar por célula"></select>
+          <button type="button" class="area-filtros-btn" id="aFiltrosBtn" aria-expanded="false" aria-controls="aFiltrosFolha">Filtros<span class="area-filtros-n" id="aFiltrosN" hidden></span></button>
+          <div class="area-filtros-folha" id="aFiltrosFolha">
+            <select class="input" id="aSetor" aria-label="Filtrar por setor"></select>
+            <select class="input" id="aCelula" aria-label="Filtrar por célula"></select>
+          </div>
         </div>
         <aside class="area-painel" id="areaPainel" aria-label="Lentes e ferramentas do mapa"></aside>
         <div id="mapaVazio"></div>

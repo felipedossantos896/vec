@@ -99,17 +99,17 @@ const estado = {
     escopo: { todos: true, setores: [], celulas: [] }, meuCadastro: 0, discipuladorDe: 0, pessoas: [],
     gerencia: false, aba: 'acompanhar', usuarios: [], usuariosCarregados: false, lente: 'todos', ferramenta: '', nomeUsuario: ''
 };
+// Um papel só no cabeçalho (Spec 031): o mais amplo de quem entrou.
 function rotulo(e) {
     if (!e || e.todos)
         return 'Líder de área';
     if (e.perfil === 'DISCIPULADOR')
         return 'Discipulador';
-    const p = [];
     if (e.setores.length)
-        p.push((e.setores.length > 1 ? 'Setores ' : 'Setor ') + e.setores.join(', '));
+        return (e.setores.length > 1 ? 'Setores ' : 'Setor ') + e.setores.join(', ');
     if (e.celulas.length)
-        p.push((e.celulas.length > 1 ? 'Células ' : 'Célula ') + e.celulas.join(', '));
-    return p.join(' · ');
+        return (e.celulas.length > 1 ? 'Células ' : 'Célula ') + e.celulas.join(', ');
+    return '';
 }
 // Líder de área vê a lista fixa; os demais só veem o que existe nos dados deles
 const baseSetores = () => estado.escopo.todos ? SETORES : [];
@@ -259,9 +259,34 @@ function entrar() {
         return mostrarLogin();
     $('loginView').classList.add('hidden');
     $('appView').classList.remove('hidden');
-    $('whoami').textContent = s.nome;
+    const nome = document.createElement('span'); // o nome nunca some quando falta espaço (Spec 031)
+    nome.className = 'who-nome';
+    nome.textContent = s.nome;
+    $('whoami').replaceChildren(nome);
     carregar();
 }
+// Spec 031: no celular, setor e célula ficam numa folha atrás do botão "Filtros", com o número de filtros ativos.
+function atualizarContadorFiltros() {
+    const n = ['aSetor', 'aCelula'].filter(id => $(id).value !== '').length;
+    const c = $('aFiltrosN');
+    c.textContent = String(n);
+    c.hidden = n === 0;
+    $('aFiltrosBtn').setAttribute('aria-label', n ? `Filtros, ${n} ${n === 1 ? 'ativo' : 'ativos'}` : 'Filtros');
+}
+function alternarFiltros(abrir) {
+    const aberta = $('aFiltrosFolha').classList.toggle('aberta', abrir);
+    $('aFiltrosBtn').setAttribute('aria-expanded', String(aberta));
+}
+$('aFiltrosBtn').addEventListener('click', () => alternarFiltros());
+$('aFiltrosFolha').addEventListener('keydown', e => { if (e.key === 'Escape') {
+    alternarFiltros(false);
+    $('aFiltrosBtn').focus();
+} });
+['fSetor', 'fCelula', 'gSetor', 'gCelula', 'aSetor', 'aCelula'].forEach(id => $(id).addEventListener('change', () => setTimeout(atualizarContadorFiltros)));
+$('btnClear').addEventListener('click', () => setTimeout(atualizarContadorFiltros));
+// montarFiltros refaz as opções ao entrar e ao limpar; os valores voltam logo depois, no mesmo ciclo.
+const refazContador = new MutationObserver(atualizarContadorFiltros);
+['aSetor', 'aCelula'].forEach(id => refazContador.observe($(id), { childList: true }));
 $('btnLogout').addEventListener('click', () => {
     const s = lerSessao();
     if (s) {
