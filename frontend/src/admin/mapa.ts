@@ -676,3 +676,29 @@ $('mapaVazio').addEventListener('click', e => {
   d.scrollIntoView({ block: 'start' });
   d.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
 });
+
+// ══ Destaque vindo da lista lateral (Spec 031) ══
+// Passar o mouse ou focar um nome da lista lateral destaca o marcador de quem está nele.
+// O marcador que guarda a pessoa é o mais próximo da posição onde ela foi desenhada.
+let destacadoNaLista: { m: any; el: HTMLElement } | null = null;
+function destacarNoMapa(linha: number | null) {
+  if (destacadoNaLista) {
+    const { m, el } = destacadoNaLista;
+    destacadoNaLista = null;
+    el.classList.remove('da-lista');
+    m.setZIndexOffset(lequeDe?.m === m ? 2000 : 0);
+  }
+  const pos = linha === null ? undefined : posAnterior.get(linha);
+  if (!pos || !camadaGrupos) return;
+  const perto: { m: any; el: HTMLElement; d: number }[] = [];
+  camadaGrupos.eachLayer((m: any) => {
+    const el: HTMLElement | undefined = m.getElement?.();
+    const p = m.getLatLng?.();
+    if (el && p) perto.push({ m, el, d: Math.hypot(p.lat - pos.lat, p.lng - pos.lng) });
+  });
+  const alvo = perto.sort((a, b) => a.d - b.d)[0];
+  if (!alvo) return;
+  destacadoNaLista = alvo;
+  alvo.el.classList.add('da-lista');
+  alvo.m.setZIndexOffset(2500);
+}

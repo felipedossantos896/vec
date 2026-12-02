@@ -1,1 +1,30 @@
-/* Spec 031: area-lateral. */
+/* Spec 031: area-lateral. No computador a gaveta vira a lista lateral das pessoas, à direita,
+   recolhível pela alça (mesma media query de LATERAL em area-layout.ts). */
+
+/* Destaque do marcador quando o mouse ou o foco está no nome, na lista (todos os tamanhos) */
+.area-canvas .mapa-grupo.da-lista,
+.area-canvas.foco .mapa-grupo.da-lista:not(.selecionado):not(.aberto) { opacity: 1; filter: none; }
+.mapa-grupo.da-lista .av.av-pin { box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--action), 0 6px 14px #132a4c40; }
+.mapa-grupo.da-lista .rp:only-child .av-pin { transform: scale(1.15); }
+.mapa-grupo.da-lista.sem-nome .rp-nome { opacity: 1; visibility: visible; }
+
+@media (min-width: 1024px) and (min-height: 501px) {
+  .gaveta { left: auto; right: 16px; top: calc(var(--area-cab, 0px) + 12px); bottom: auto; z-index: 640; width: 320px; height: auto; max-height: calc(100% - var(--area-cab, 0px) - 28px); transform: none; transition: none; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-card); }
+  .gv-puxador { display: none; }
+  .gv-alca { min-height: 52px; padding: 8px 14px; cursor: pointer; touch-action: auto; border-radius: 12px; }
+  .gv-linha { max-width: none; }
+  .gv-linha .ic { transform: rotate(180deg); }
+  .gaveta[data-estado="aberta"] .gv-linha .ic { transform: none; }
+  .gaveta[data-estado="aberta"] .gv-alca { border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; }
+  .gaveta[data-estado="recolhida"] .gv-corpo { display: none; }
+  .gv-corpo { flex: 0 1 auto; padding: 8px 14px 16px; }
+  .gv-corpo > * { max-width: none; }
+  /* A lista das pessoas já vem aberta: o cabeçalho da lista é o da própria alça */
+  .gaveta .area-lista { border: 0; padding: 0; background: none; }
+  .gaveta .area-lista > summary { display: none; }
+  .gaveta .area-lista .mapa-sec { margin-bottom: 6px; }
+  /* A ferramenta ocupa o lado direito: a lista dá lugar a ela */
+  .area-palco.modo-ferr .gaveta { display: none; }
+  /* Os créditos do mapa saem de baixo da lista aberta */
+  .area-palco:not(.modo-ferr):has(> .gaveta[data-estado="aberta"]) .leaflet-bottom.leaflet-right { right: 336px; }
+}
