@@ -8,6 +8,19 @@ const regrasMapa = {
     tamanhoRosto(toque) {
         return toque ? 50 : 46; // Spec 029: maiores que os 36/40 px da Spec 025
     },
+    // Redesenho do marcador (Spec 031, rodada 2): rostos de um grupo se sobrepõem em 29% do
+    // diâmetro e o "+N" é um círculo de 34 px (30 no toque) que entra 10 px sobre o último rosto.
+    SOBREPOSICAO: 0.29,
+    ENTRADA_MAIS: 10,
+    tamanhoMais(toque) {
+        return toque ? 30 : 34;
+    },
+    // Largura da caixa do marcador: os rostos sobrepostos (+ folga do anel) e, se houver, o "+N".
+    larguraMarcador(rosto, mostrar, comMais, toque) {
+        const rostos = rosto + 6 + Math.max(0, mostrar - 1) * rosto * (1 - regrasMapa.SOBREPOSICAO);
+        const mais = comMais ? regrasMapa.tamanhoMais(toque) - regrasMapa.ENTRADA_MAIS : 0;
+        return Math.max(toque ? 48 : 44, Math.round(rostos + mais));
+    },
     // Colisão de nomes no mapa: percorre os marcadores na ordem de prioridade e mostra o nome
     // só se ele não cobrir um nome já mostrado nem o rosto de outro marcador. O rosto nunca some.
     nomesQueCabem(itens, ordem, folga = 2) {
@@ -113,16 +126,26 @@ const regrasMapa = {
             return null;
         return { texto: `${semDiscipulador} !`, titulo: `${semDiscipulador} ${semDiscipulador === 1 ? 'pessoa sem discipulador' : 'pessoas sem discipulador'} neste grupo` };
     },
-    // Legenda do mapa (Spec 031): o que cada selo e o anel querem dizer
+    // Chip dentro da pílula do rótulo ("4 pessoas [3 !]"): o selo do grupo. Quem está sozinho
+    // mantém o "!" no próprio rosto no computador; no toque o "!" do rosto some e o chip "!"
+    // do rótulo fica no lugar (soNoToque).
+    chipDoRotulo(total, semDiscipulador) {
+        const grupo = regrasMapa.seloDoGrupo(total, semDiscipulador);
+        if (grupo)
+            return { ...grupo, soNoToque: false };
+        return total === 1 && semDiscipulador === 1 ? { texto: '!', titulo: 'Sem discipulador', soNoToque: true } : null;
+    },
+    // Legenda do mapa (Spec 031, rodada 2): a barra mostra o contorno, o "sem célula" e o aviso;
+    // os selos de papel ficam atrás do item "Papéis".
     legenda() {
-        const selos = ['area', 'setor', 'celula', 'casa'].map((selo) => ({ tipo: 'selo', selo, texto: regrasMapa.NOME_SELO[selo] }));
-        return [
-            { tipo: 'cuidado', texto: 'Sem discipulador' },
-            { tipo: 'grupo', texto: 'Grupo: quantas pessoas estão sem discipulador' },
-            ...selos,
-            { tipo: 'anel', anel: 'celula', texto: 'Anel colorido: a célula da pessoa' },
-            { tipo: 'anel', anel: 'sem-celula', texto: 'Anel cinza tracejado: sem célula' }
-        ];
+        return {
+            principais: [
+                { tipo: 'anel', anel: 'celula', texto: 'Contorno = célula' },
+                { tipo: 'anel', anel: 'sem-celula', texto: 'Sem célula' },
+                { tipo: 'cuidado', texto: 'Sem discipulador' }
+            ],
+            papeis: ['area', 'setor', 'celula', 'casa'].map((selo) => ({ tipo: 'selo', selo, texto: regrasMapa.NOME_SELO[selo] }))
+        };
     },
     NOME_SELO: { area: 'Líder de área', setor: 'Líder de setor', celula: 'Líder de célula', casa: 'Casa da célula' },
     // "Hope", "Hope e Ashrei", "Hope, Ashrei e Betânia"

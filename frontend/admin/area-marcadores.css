@@ -4,31 +4,43 @@
 .rp:not(.rp-casa) .av.av-pin { border-width: 3px; }
 .rp-sem-celula .av.av-pin { border-style: dashed; border-color: #7d7a70; }
 
-/* Grupo: um selo único "N !" no canto do conjunto de rostos, no lugar de vários "!" */
+/* Grupo (rodada 2): rostos se sobrepõem em 29% do diâmetro; o "+N" é um círculo de 34 px */
 .rostos-pin { position: relative; }
-.rp-cuidado-grupo { position: absolute; top: -8px; right: -10px; z-index: 3; box-sizing: border-box; width: auto; min-width: 20px; height: 20px; padding: 0 6px; border-width: 2px; border-radius: 99px; font-size: var(--t12); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); white-space: nowrap; }
+.rp { margin-left: calc(var(--rosto, 40px) * -0.29); }
+.rp-conta { box-sizing: border-box; width: 34px; min-width: 34px; height: 34px; margin-left: -10px; padding: 0; border: 2px solid #fff; background: #14213d; font: 700 12px/1 var(--sans); }
 
-/* Rótulos um pouco maiores */
-.rp-nome { font-size: var(--t13); }
+/* "!" de cada rosto: 18 px, borda branca de 2 px */
+.rp > .rp-cuidado { top: -6px; right: -6px; box-sizing: border-box; width: 18px; height: 18px; border: 2px solid #fff; font-size: 10px; font-weight: 800; }
+
+/* Pílula do rótulo: nome (ou "N pessoas") e, no grupo, o chip "N !" depois do texto */
+.rp-nome { margin-top: 6px; padding: 4px 10px; font: 600 var(--t13)/1 var(--sans); letter-spacing: 0; box-shadow: 0 2px 8px rgba(20, 33, 61, 0.15); }
 .rp-folha-nome { font-size: var(--t13); }
+.rp-chip-cuidado { display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 99px; background: #ffede0; color: #b93c0a; font: 700 11px/1.3 var(--sans); vertical-align: middle; }
+.rp-chip-cuidado.so-toque { display: none; }
+
+/* Celular e toque: marcador mais compacto; o "!" do rosto some e fica só o chip do rótulo */
 @media (any-pointer: coarse), (max-width: 720px) {
-  .rp-nome, .rp-folha-nome { font-size: var(--t14); }
+  .rp-conta { width: 30px; min-width: 30px; height: 30px; font-size: 11px; }
+  .rp-nome { margin-top: 4px; padding: 3px 9px; font-size: var(--t12); }
+  .rp-folha-nome { font-size: var(--t14); }
+  .rostos-pin .rp > .rp-cuidado { display: none; }
+  .rp-chip-cuidado.so-toque { display: inline-block; }
 }
 
-/* Legenda recolhível, no canto de baixo à direita */
-.mapa-legenda { max-width: min(290px, calc(100vw - 32px)); background: var(--white); color: var(--ink); border-radius: 12px; box-shadow: 0 1px 2px rgba(19, 42, 76, 0.12), 0 4px 12px rgba(19, 42, 76, 0.14); font: 600 var(--t12)/1.3 var(--sans); }
-.lg-botao { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; background: none; border: 0; border-radius: 12px; color: inherit; font: 700 var(--t12)/1 var(--sans); cursor: pointer; }
+/* Legenda: barra horizontal embaixo à esquerda, só no computador */
+.area-canvas .mapa-legenda.leaflet-control { position: relative; display: flex; align-items: center; gap: 16px; margin: 0 0 16px 20px; padding: 10px 14px; background: var(--white); color: #3b4a66; border-radius: 12px; box-shadow: 0 2px 8px rgba(20, 33, 61, 0.15); font: 400 var(--t12)/1.2 var(--sans); }
+.lg-titulo { color: var(--navy); font-weight: 700; }
+.lg-itens, .lg-papeis { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.lg-itens li, .lg-papeis li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lg-botao { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0; background: none; border: 0; border-radius: 6px; color: inherit; font: 600 var(--t12)/1 var(--sans); cursor: pointer; }
 .lg-botao:focus-visible { outline: 3px solid var(--coral-ink); outline-offset: 2px; }
-.lg-botao .ic { color: var(--muted); }
 .lg-botao[aria-expanded="true"] .ic { transform: rotate(180deg); }
-@media (any-pointer: coarse) { .lg-botao { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) { .lg-botao .ic { transition: transform 160ms var(--ease-out, ease-out); } }
-.lg-lista { list-style: none; margin: 0; padding: 2px 12px 10px; display: grid; gap: 8px; }
-.lg-lista[hidden] { display: none; }
-.lg-lista li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 8px; }
-.lg-lista li > :first-child { justify-self: center; }
-.lg-selo { display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--selo); color: #fff; font-size: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.lg-papeis { position: absolute; right: 0; bottom: calc(100% + 8px); flex-direction: column; gap: 8px; padding: 10px 14px; background: var(--white); border-radius: 12px; box-shadow: 0 4px 16px rgba(20, 33, 61, 0.12); }
+.lg-papeis[hidden] { display: none; }
+.lg-anel { box-sizing: border-box; width: 14px; height: 14px; border: 3px solid #15803d; border-radius: 50%; }
+.lg-anel-sem { border: 2px dashed #8a94a6; }
+.lg-cuidado { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #b45309; color: var(--white); font: 800 9px/1 var(--sans); }
+.lg-selo { display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--selo); color: #fff; font-size: 11px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
 .lg-selo .ic { display: block; }
-.lg-cuidado { width: auto; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 99px; white-space: nowrap; }
-.lg-anel { width: 22px; height: 22px; box-sizing: border-box; border: 3px solid var(--cel, var(--line-strong)); border-radius: 50%; background: #ebe9e2; }
-.lg-anel-sem { border-style: dashed; border-color: #7d7a70; }
+@media (max-width: 720px), (max-height: 500px) { .area-canvas .mapa-legenda.leaflet-control { display: none; } }

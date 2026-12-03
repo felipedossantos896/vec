@@ -153,12 +153,18 @@ function iniciarLeaflet(): boolean {
   }
   const animar = !matchMedia('(prefers-reduced-motion: reduce)').matches; // o Leaflet não respeita sozinho
   mapaLeaflet = L.map('mapaCanvas', { maxZoom: ZOOM_MAX, minZoom: 4, zoomAnimation: animar, fadeAnimation: animar, markerZoomAnimation: animar, zoomControl: false });
-  const zoomEmCima = matchMedia('(min-width: 721px) and (min-height: 501px)');
-  const zoom = L.control.zoom({ position: zoomEmCima.matches ? 'topright' : 'bottomright' }).addTo(mapaLeaflet);
-  zoomEmCima.addEventListener('change', e => zoom.setPosition(e.matches ? 'topright' : 'bottomright'));
+  const noComputador = matchMedia('(min-width: 721px) and (min-height: 501px)');
+  const zoom = new (ZoomEnquadrar())({ position: noComputador.matches ? 'topright' : 'bottomright' }).addTo(mapaLeaflet);
   mapaLeaflet.attributionControl.setPrefix(false);
-  adicionarControlesDoMapa(); // antes da escala: o "ⓘ" fica embaixo, à esquerda; a legenda ocupa a direita
-  L.control.scale({ position: 'bottomleft', imperial: false, maxWidth: 70 }).addTo(mapaLeaflet);
+  adicionarControlesDoMapa(); // antes da escala: o "i" fica ao lado dela
+  const escala = L.control.scale({ position: 'bottomleft', imperial: false, maxWidth: 70 }).addTo(mapaLeaflet);
+  // Computador: "i" e escala embaixo à direita (a legenda ocupa a esquerda); celular: à esquerda
+  const posicionar = (computador: boolean) => {
+    zoom.setPosition(computador ? 'topright' : 'bottomright');
+    for (const c of [escala, infoCreditos, mapaLeaflet.attributionControl]) c.setPosition(computador ? 'bottomright' : 'bottomleft');
+  };
+  posicionar(noComputador.matches);
+  noComputador.addEventListener('change', e => posicionar(e.matches));
   // O adaptador do MapLibre precisa de centro e zoom: entra quando o mapa já foi enquadrado.
   if (typeof maplibregl !== 'undefined' && typeof L.maplibreGL === 'function') mapaLeaflet.whenReady(() => { if (!iniciarFundoVetorial()) usarFundoOSM(); });
   else usarFundoOSM();
@@ -169,9 +175,21 @@ function iniciarLeaflet(): boolean {
   return true;
 }
 
-// Spec 031 (R4): créditos recolhidos num "ⓘ" (continuam a um toque), à esquerda junto da escala,
-// e, no celular, "Recentralizar" à direita no lugar do + e − (a legenda dos marcadores também fica
-// à direita, acima). Os controles de um canto entram de baixo para cima: o último fica no alto.
+// Spec 031 (rodada 2): no computador, + e − ganham um terceiro botão, "Mostrar todas as
+// pessoas" (enquadrar), numa só coluna de 44 px.
+const ZoomEnquadrar = () => L.Control.Zoom.extend({
+  onAdd(mapa: any) {
+    const caixa = L.Control.Zoom.prototype.onAdd.call(this, mapa) as HTMLElement;
+    const b = this._createButton('', 'Mostrar todas as pessoas', 'mapa-enquadrar', caixa, recentralizarMapa) as HTMLElement;
+    b.innerHTML = icone('enquadrar');
+    b.setAttribute('aria-label', 'Mostrar todas as pessoas');
+    return caixa;
+  }
+});
+
+// Spec 031 (R4, rodada 2): créditos recolhidos num "i" (continuam a um toque), junto da escala,
+// e, no celular, só um botão de recentralizar, à direita, acima da gaveta.
+let infoCreditos: any = null;
 function adicionarControlesDoMapa() {
   mapaLeaflet.attributionControl.setPosition('bottomleft');
   const creditos = mapaLeaflet.attributionControl.getContainer() as HTMLElement;
@@ -182,7 +200,7 @@ function adicionarControlesDoMapa() {
       const caixa = L.DomUtil.create('div', 'leaflet-bar mapa-ctl mapa-info');
       const b = L.DomUtil.create('button', '', caixa) as HTMLButtonElement;
       b.type = 'button';
-      b.textContent = 'ⓘ';
+      b.textContent = 'i';
       b.setAttribute('aria-label', 'Créditos do mapa');
       b.setAttribute('aria-expanded', 'false');
       b.setAttribute('aria-controls', 'mapaCreditos');
@@ -200,14 +218,14 @@ function adicionarControlesDoMapa() {
       const caixa = L.DomUtil.create('div', 'leaflet-bar mapa-ctl mapa-recentralizar');
       const b = L.DomUtil.create('button', '', caixa) as HTMLButtonElement;
       b.type = 'button';
-      b.textContent = 'Recentralizar';
-      b.setAttribute('aria-label', 'Recentralizar o mapa para mostrar todos');
+      b.innerHTML = icone('enquadrar');
+      b.setAttribute('aria-label', 'Mostrar todas as pessoas');
       b.addEventListener('click', recentralizarMapa);
       L.DomEvent.disableClickPropagation(caixa);
       return caixa;
     }
   });
-  new Info().addTo(mapaLeaflet);
+  infoCreditos = new Info().addTo(mapaLeaflet);
   new Recentralizar().addTo(mapaLeaflet);
 }
 
@@ -360,31 +378,34 @@ function desenharGrupos(f: MapaFiltrado) {
   desenharNaTela();
 }
 
-// ══ Legenda (Spec 031) ══
-// Canto do mapa, recolhível: o que significam os selos e o anel do rosto. Nasce no primeiro
-// desenho (o Leaflet já existe) e os ícones vêm do pacote (icone), nunca escritos à mão.
+// ══ Legenda (Spec 031, rodada 2) ══
+// Barra no canto de baixo à esquerda (só no computador): contorno, sem célula e sem discipulador,
+// mais o item "Papéis", que abre os selos de líder e casa. Nasce no primeiro desenho (o Leaflet
+// já existe) e os ícones vêm do pacote (icone), nunca escritos à mão.
 let legendaMapa: any = null;
 const marcaLegenda = (i: ItemLegenda): string => {
-  if (i.tipo === 'cuidado') return '<span class="rp-cuidado lg-cuidado" aria-hidden="true">!</span>';
-  if (i.tipo === 'grupo') return '<span class="rp-cuidado lg-cuidado" aria-hidden="true">2 !</span>';
+  if (i.tipo === 'cuidado') return '<span class="lg-cuidado" aria-hidden="true">!</span>';
   if (i.tipo === 'selo') return `<span class="lg-selo" data-selo="${i.selo}" aria-hidden="true">${icone(i.selo)}</span>`;
-  return `<span class="lg-anel${i.anel === 'sem-celula' ? ' lg-anel-sem' : ''}" aria-hidden="true"${i.anel === 'celula' ? ` data-cor="${regrasCelula.cor('', 2)}"` : ''}></span>`;
+  return `<span class="lg-anel${i.anel === 'sem-celula' ? ' lg-anel-sem' : ''}" aria-hidden="true"></span>`;
 };
+const itemLegenda = (i: ItemLegenda): string => `<li>${marcaLegenda(i)}<span>${esc(i.texto)}</span></li>`;
 function iniciarLegenda() {
   if (legendaMapa || !mapaLeaflet) return;
-  legendaMapa = L.control({ position: 'bottomright' });
+  legendaMapa = L.control({ position: 'bottomleft' });
   legendaMapa.onAdd = () => {
+    const { principais, papeis } = regrasMapa.legenda();
     const caixa: HTMLElement = L.DomUtil.create('div', 'mapa-legenda leaflet-control');
-    const aberta = false; // nasce recolhida para não cobrir os rostos (Spec 031)
-    caixa.innerHTML = `<button type="button" class="lg-botao" aria-expanded="${aberta}" aria-controls="mapaLegendaLista">Legenda ${icone('subir', { classe: 'ic-14' })}</button>`
-      + `<ul class="lg-lista" id="mapaLegendaLista"${aberta ? '' : ' hidden'}>${regrasMapa.legenda().map(i => `<li>${marcaLegenda(i)}<span>${esc(i.texto)}</span></li>`).join('')}</ul>`;
+    caixa.setAttribute('role', 'group');
+    caixa.setAttribute('aria-label', 'Legenda do mapa');
+    caixa.innerHTML = `<strong class="lg-titulo">Legenda</strong><ul class="lg-itens">${principais.map(itemLegenda).join('')}</ul>`
+      + `<button type="button" class="lg-botao" aria-expanded="false" aria-controls="mapaLegendaPapeis">Papéis ${icone('subir', { classe: 'ic-14' })}</button>`
+      + `<ul class="lg-papeis" id="mapaLegendaPapeis" hidden>${papeis.map(itemLegenda).join('')}</ul>`;
     const botao = caixa.querySelector<HTMLButtonElement>('.lg-botao')!;
-    const lista = caixa.querySelector<HTMLElement>('.lg-lista')!;
-    botao.addEventListener('click', () => {
-      const abrir = botao.getAttribute('aria-expanded') !== 'true';
-      botao.setAttribute('aria-expanded', String(abrir));
-      lista.hidden = !abrir;
-    });
+    const lista = caixa.querySelector<HTMLElement>('.lg-papeis')!;
+    const alternar = (abrir: boolean) => { botao.setAttribute('aria-expanded', String(abrir)); lista.hidden = !abrir; };
+    botao.addEventListener('click', () => alternar(botao.getAttribute('aria-expanded') !== 'true'));
+    caixa.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !lista.hidden) { alternar(false); botao.focus(); } });
+    mapaLeaflet.on('click movestart', () => alternar(false));
     L.DomEvent.disableClickPropagation(caixa);
     L.DomEvent.disableScrollPropagation(caixa);
     return caixa;
@@ -426,15 +447,16 @@ function desenharNaTela() {
       : `${partes[0].g.exato ? 'Ponto confirmado' : 'Área aproximada'}: ${pessoas.map(nomeDoMarcador).join('; ')}${total > 1 ? '. Abrir em leque.' : ''}`;
     const { mostrar, resto } = regrasMapa.rostosDoGrupo(total);
     const conta = resto ? `<span class="rp-conta" aria-hidden="true">+${resto}</span>` : '';
-    const semDisc = regrasMapa.seloDoGrupo(total, pessoas.filter(r => naLente('semDisc', r)).length);
-    const seloGrupo = semDisc ? `<span class="rp-cuidado rp-cuidado-grupo" aria-hidden="true" title="${esc(semDisc.titulo)}">${semDisc.texto}</span>` : '';
-    const rostosHtml = pessoas.slice(0, mostrar).map(r => rostoPin(r, corNoMapa(r), total === 1)).join('') + conta + seloGrupo;
+    // O aviso do grupo ("3 !") mora dentro da pílula do rótulo, depois do texto
+    const semDisc = regrasMapa.chipDoRotulo(total, pessoas.filter(r => naLente('semDisc', r)).length);
+    const chip = semDisc ? ` <span class="rp-chip-cuidado${semDisc.soNoToque ? ' so-toque' : ''}" aria-hidden="true" title="${esc(semDisc.titulo)}">${semDisc.texto}</span>` : '';
+    const rostosHtml = pessoas.slice(0, mostrar).map(r => rostoPin(r, corNoMapa(r), total === 1)).join('') + conta;
     // Juntos, mostra quantos são; os nomes aparecem separados no leque
-    const nomeHtml = `<span class="rp-nome${total > 1 ? ' rp-conta-nome' : ''}">${total > 1 ? regrasMapa.pessoas(total) : esc(nomeCurto(pessoas[0]))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}</span>`;
-    const larg = Math.max(toque ? 48 : 44, Math.round(t + 6 + (mostrar - 1 + (conta ? 0.8 : 0)) * t * 0.55));
+    const nomeHtml = `<span class="rp-nome${total > 1 ? ' rp-conta-nome' : ''}">${total > 1 ? regrasMapa.pessoas(total) : esc(nomeCurto(pessoas[0]))}${total === 1 ? seloGrupoMult(pessoas[0]) : ''}${chip}</span>`;
+    const larg = regrasMapa.larguraMarcador(t, mostrar, Boolean(conta), toque);
     const classes = ['mapa-grupo', acesas.length || estado.lente === 'todos' ? '' : 'apagado', animar || jaDesenhou ? '' : 'surge'].filter(Boolean).join(' ');
     const m = L.marker([pos.lat, pos.lng], {
-      icon: L.divIcon({ className: classes, html: `<span class="rostos-pin">${rostosHtml}</span>${nomeHtml}`, iconSize: [larg, t + 30], iconAnchor: [larg / 2, Math.round(t / 2) + 3] }),
+      icon: L.divIcon({ className: classes, html: `<span class="rostos-pin">${rostosHtml}</span>${nomeHtml}`, iconSize: [larg, t + 36], iconAnchor: [larg / 2, Math.round(t / 2) + 3] }),
       keyboard: true, riseOnHover: true
     });
     m.addTo(camadaGrupos);

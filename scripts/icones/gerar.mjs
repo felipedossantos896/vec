@@ -41,7 +41,9 @@ export const ICONES = [
   // Spec 017: faixa "Precisa de atenção" do cartão
   ['aviso', 'warning-circle', 'fill'],
   // Spec 017 (T004): "x" fino do cartão, como no modelo
-  ['fecharFino', 'x', 'regular']
+  ['fecharFino', 'x', 'regular'],
+  // Spec 031 (rodada 2): "Mostrar todas as pessoas" nos controles do mapa
+  ['enquadrar', 'corners-out', 'bold']
 ];
 
 export function gerar(raiz) {

@@ -154,18 +154,39 @@ test('selo único do grupo conta quem está sem discipulador (Spec 031)', () => 
   assert.deepEqual(JSON.parse(JSON.stringify(regras.seloDoGrupo(6, 4))), { texto: '4 !', titulo: '4 pessoas sem discipulador neste grupo' });
 });
 
-test('legenda explica sem discipulador, grupo, os quatro selos e os dois anéis (Spec 031)', () => {
-  const itens = JSON.parse(JSON.stringify(regras.legenda()));
-  assert.deepEqual(itens.map(i => i.tipo), ['cuidado', 'grupo', 'selo', 'selo', 'selo', 'selo', 'anel', 'anel']);
-  assert.deepEqual(itens.filter(i => i.tipo === 'selo').map(i => i.selo), ['area', 'setor', 'celula', 'casa']);
-  assert.deepEqual(itens.filter(i => i.tipo === 'anel').map(i => i.anel), ['celula', 'sem-celula']);
-  assert.ok(itens.every(i => i.texto.length > 0));
+test('marcador: sobreposição de 29%, "+N" de 34/30 px e largura da caixa (Spec 031, rodada 2)', () => {
+  assert.equal(regras.SOBREPOSICAO, 0.29);
+  assert.equal(regras.tamanhoMais(false), 34);
+  assert.equal(regras.tamanhoMais(true), 30);
+  assert.equal(regras.larguraMarcador(46, 1, false, false), 52); // 46 + 6, sem sobreposição
+  assert.equal(regras.larguraMarcador(46, 3, false, false), 52 + Math.round(2 * 46 * 0.71)); // 117
+  assert.equal(regras.larguraMarcador(46, 3, true, false), 117 + 24); // "+N" entra 10 px: soma 34 - 10
+  assert.equal(regras.larguraMarcador(50, 3, true, true), 56 + Math.round(2 * 50 * 0.71) + 20);
+  assert.equal(regras.larguraMarcador(10, 1, false, false), 44); // nunca menor que o alvo mínimo
+});
+
+test('chip da pílula: selo do grupo e "!" do rótulo de quem está sozinho (Spec 031, rodada 2)', () => {
+  const c = (t, n) => JSON.parse(JSON.stringify(regras.chipDoRotulo(t, n)));
+  assert.equal(c(5, 0), null);
+  assert.equal(c(1, 0), null);
+  assert.deepEqual(c(4, 3), { texto: '3 !', titulo: '3 pessoas sem discipulador neste grupo', soNoToque: false });
+  assert.deepEqual(c(1, 1), { texto: '!', titulo: 'Sem discipulador', soNoToque: true });
+});
+
+test('legenda: contorno, sem célula e sem discipulador na barra; os quatro papéis atrás de "Papéis" (Spec 031)', () => {
+  const l = JSON.parse(JSON.stringify(regras.legenda()));
+  assert.deepEqual(l.principais.map(i => i.tipo), ['anel', 'anel', 'cuidado']);
+  assert.deepEqual(l.principais.filter(i => i.tipo === 'anel').map(i => i.anel), ['celula', 'sem-celula']);
+  assert.deepEqual(l.principais.map(i => i.texto), ['Contorno = célula', 'Sem célula', 'Sem discipulador']);
+  assert.deepEqual(l.papeis.map(i => i.selo), ['area', 'setor', 'celula', 'casa']);
+  assert.ok([...l.principais, ...l.papeis].every(i => i.texto.length > 0));
 });
 
 test('desenho do mapa usa as regras do grupo e da legenda (Spec 031)', () => {
   const fonte = fs.readFileSync('frontend/src/admin/mapa.ts', 'utf8');
   assert.match(fonte, /regrasMapa\.rostosDoGrupo\(total\)/);
-  assert.match(fonte, /regrasMapa\.seloDoGrupo\(/);
+  assert.match(fonte, /regrasMapa\.chipDoRotulo\(/);
+  assert.match(fonte, /regrasMapa\.larguraMarcador\(/);
   assert.match(fonte, /regrasMapa\.legenda\(\)/);
   assert.match(fonte, /rp-sem-celula/);
 });
