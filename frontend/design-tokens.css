@@ -71,9 +71,12 @@
   --atencao-bg: #fff4e6;  /* Spec 017: faixa "Precisa de atenção" do cartão (tons do modelo) */
   --atencao-ink: #8f611a; /* texto sobre o fundo âmbar: contraste 4,9:1 (AA) */
   --atencao-ic: #c4883a;
-  --cartao-ink: #1f2a22;  /* cartão do mapa: texto, subtítulo e botão principal do modelo */
-  --cartao-sub: #66756a;
-  --cartao-verde: #237a4c;
+  --cartao-ink: #14213D;  /* cartão do mapa: texto e nome (contraste AA sobre branco) */
+  --cartao-sub: #5B6780;  /* subtítulo, rótulos e ícones secundários */
+  --cartao-verde: #1F7A4D; /* botão Contato (5,4:1 com branco) */
+  --cartao-alerta: #B93C0A; /* último contato atrasado (5,9:1) */
+  --cartao-linha: #EEF1F5;
+  --cartao-borda-btn: #DDE2E8;
   /* Fonte sem serifa neutra do sistema (SF no Apple, Segoe no Windows, Roboto no Android) */
   --ui-sistema: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
