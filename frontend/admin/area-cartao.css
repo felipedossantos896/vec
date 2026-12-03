@@ -1,0 +1,25 @@
+/* Cartão do membro como folha inferior no celular (Spec 031, rodada 2). Mesma consulta da gaveta
+   (max-width: 720px), (max-height: 500px): o JS só cria .cartao-folha nela. Fica sobre a gaveta
+   (750) e abaixo dos diálogos. Medidas do conteúdo vêm depois do area.css, então ganham dele. */
+.cartao-folha { position: absolute; left: 0; right: 0; bottom: 0; z-index: 760; display: grid; gap: 14px; max-height: calc(100% - 56px); overflow: auto; overscroll-behavior: contain; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -6px 20px rgba(20, 33, 61, 0.12); animation: cartao-folha-entra 240ms ease-out; }
+.cartao-folha.cartao-saindo { animation: cartao-folha-sai 180ms ease-in forwards; }
+@keyframes cartao-folha-entra { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes cartao-folha-sai { to { transform: translateY(100%); } }
+.cartao-folha-alca { justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: #c5ccd8; }
+
+.cartao-folha .cartao { gap: 14px; padding: 0; border-radius: 0; box-shadow: none; }
+.cartao-folha .cartao-topo { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding-right: 34px; }
+.cartao-folha .cartao-rosto { width: 52px; height: 52px; }
+.cartao-folha .av.av-c { --av: 52px; }
+.cartao-folha .cartao-nome { font-size: 18px; }
+.cartao-folha .cartao-sub { font-size: 13px; }
+.cartao-folha .cartao-x { top: 0; right: 0; width: 44px; height: 44px; margin: -6px -10px 0 0; font-size: 18px; }
+.cartao-folha .cartao-contato { padding-top: 12px; }
+.cartao-folha .b-contato, .cartao-folha .b-perfil { min-height: 48px; border-radius: 12px; font: 600 15px/1 var(--ui-sistema); }
+
+/* Zoom, escala e atribuição do OpenStreetMap sobem acima da folha (a atribuição nunca some) */
+.area-palco.cartao-aberto .area-canvas .leaflet-bottom { bottom: calc(var(--cartao-folha-h, 0px) + 4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cartao-folha, .cartao-folha.cartao-saindo { animation: none; }
+}
