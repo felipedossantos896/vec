@@ -67,9 +67,6 @@
 
 /* ── Cabeçalho (telas sem a barra lateral): nome sempre visível, "Sair" afastado ── */
 @media (max-width: 1023px) {
-  .topbar #whoami { display: flex; min-width: 0; }
-  .topbar #whoami .who-nome { flex: 0 1 auto; min-width: 0; overflow: hidden; color: rgba(255, 255, 255, 0.92); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .topbar #whoami .who-papel { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .sidebar-actions { margin-left: 14px; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.16); }
   .topbar #btnLogout { min-width: 36px; min-height: 36px; padding: 0; color: rgba(255, 255, 255, 0.6); }
 }
