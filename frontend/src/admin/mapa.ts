@@ -120,25 +120,38 @@ const seloCuidado = (r?: Registro): string => avisoNoMapa(r)
 // Cor do anel do rosto: a da célula; neutra para líder de área ou de setor
 const corDoRosto = (r: Registro): string => regrasLideranca.ehLider(r) ? regrasCelula.SEM_COR : corDaCelula(r.celula as string);
 
-// Cartão (Spec 017, sobre a 014): rosto grande, nome curto, "célula · papel", outros papéis em
-// contato" (WhatsApp, ou registrar o contato sem telefone) e "Ver perfil". O "x" tem 44 px.
+// Cartão (Spec 017, sobre a 014; redesign na Spec 031): rosto grande, nome curto, "● célula · papel",
+// chips (discipulador, pronto para servir, outros papéis), "Último contato: …" numa linha, ação de
+// contato (WhatsApp) e "Ver perfil", e a posição por último. O "x" tem 44 px.
 function cartaoPessoa(r: Registro): string {
   const p = pessoaNoMapa(r);
-  const sub = regrasMapa.subtituloCartao(p, regrasLideranca.ehMembro(r) ? String(r.celula || '') : '');
+  const celula = regrasLideranca.ehMembro(r) ? String(r.celula || '') : '';
+  const sub = regrasMapa.subtituloCartao(p, celula);
   const url = regrasArea.whatsapp(r.telefone as string | undefined);
   const nome = nomeCurto(r);
-  const contato = url ? `<a class="b-contato" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="Entrar em contato com ${esc(nome)} pelo WhatsApp">Entrar em contato</a>` : '';
+  const contato = url ? `<a class="b-contato" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="Entrar em contato com ${esc(nome)} pelo WhatsApp">${icone('whatsapp', { classe: 'ic-18' })}WhatsApp</a>` : '';
+  const ponto = celula ? `<i class="cs-ponto" data-cor="${corDoRosto(r)}"></i>` : '';
+  const chips = regrasMapa.chipsDoCartao(sub.extras, { discipulador: r.discipulador, semDisc: naLente('semDisc', r), servir: naLente('servir', r) });
+  const chipHtml = (c: ChipCartao): string => {
+    if (c.tipo === 'disc') return `<li class="cc cc-disc"><span class="cc-ic">${icone('feito')}</span>${esc(c.texto)}</li>`;
+    if (c.tipo === 'sem-disc') return `<li class="cc cc-sem-disc"><span class="cc-ic">${icone('aviso')}</span>${esc(c.texto)}</li>`;
+    if (c.tipo === 'servir') return `<li class="cc cc-servir">${esc(c.texto)}</li>`;
+    return `<li class="cc cc-papel" data-selo="${c.selo}"${c.selo === 'celula' ? ` data-cor="${corDaCelula(p.destaque!.liderCelula[0])}"` : ''}><span class="cp-ic">${icone(c.selo!)}</span>${esc(c.texto)}</li>`;
+  };
+  const agora = new Date();
   const ultimoContato = parseData(r.ultimoContato);
   const proximoContato = parseData(r.proximoContato);
-  const quando = ultimoContato ? regrasPessoas.haQuanto(ultimoContato, new Date()) : 'Sem contato registrado';
+  const alerta = regrasPessoas.situacaoContato(ultimoContato, proximoContato, agora).alerta;
+  const quando = ultimoContato ? regrasPessoas.haQuanto(ultimoContato, agora) : 'nenhum';
+  const exato = exatoNoMapa(r);
   return `<div class="cartao">
     <button type="button" class="cartao-x" data-cartao-fechar aria-label="Fechar o cartão" title="Fechar">${icone('fecharFino')}</button>
     <div class="cartao-topo"><span class="cartao-rosto" data-cor="${corDoRosto(r)}">${avatar(r, 'av-c')}</span>
-      <div><b class="cartao-nome" title="${esc(regrasNomes.completo(r.nome))}">${esc(nome)}</b><span class="cartao-sub">${esc(sub.texto)}</span></div></div>
-    ${sub.extras.length ? `<ul class="cartao-papeis">${sub.extras.map(x => `<li data-selo="${x.selo}"${x.selo === 'celula' ? ` data-cor="${corDaCelula(p.destaque!.liderCelula[0])}"` : ''}><span class="cp-ic">${icone(x.selo)}</span>${esc(x.texto)}</li>`).join('')}</ul>` : ''}
-    <p class="cartao-pos${exatoNoMapa(r) ? ' exato' : ''}">${exatoNoMapa(r) ? 'Ponto confirmado na ficha' : 'Posição aproximada, num raio de ~300 m'}</p>
-    <div class="cartao-contato"><strong>Último contato</strong><span>${esc(quando)}</span>${proximoContato ? `<strong>Próximo contato</strong><span>${esc(proximoContato.toLocaleDateString('pt-BR'))}</span>` : ''}</div>
-    <div class="cartao-a">${contato}<button type="button" class="b-perfil" data-mapa-pessoa="${r.linha}" aria-label="Ver o perfil de ${esc(nome)}">Ver perfil ${icone('seguir', { classe: 'ic-18' })}</button></div>
+      <div><b class="cartao-nome" title="${esc(regrasNomes.completo(r.nome))}">${esc(nome)}</b><span class="cartao-sub">${ponto}${esc(sub.texto)}</span></div></div>
+    ${chips.length ? `<ul class="cartao-chips">${chips.map(chipHtml).join('')}</ul>` : ''}
+    <div class="cartao-contato" data-alerta="${alerta ? 'sim' : 'nao'}"><span class="cc-relogio">${icone('relogio')}</span><span class="cc-rot">Último contato:</span><strong class="cc-val">${esc(quando)}</strong>${proximoContato ? `<span class="cc-prox">· Próximo: ${esc(proximoContato.toLocaleDateString('pt-BR'))}</span>` : ''}</div>
+    <div class="cartao-a">${contato}<button type="button" class="b-perfil" data-mapa-pessoa="${r.linha}" aria-label="Ver o perfil de ${esc(nome)}">Ver perfil ${icone('seguir', { classe: 'ic-16' })}</button></div>
+    <p class="cartao-pos${exato ? ' exato' : ''}">${exato ? 'Ponto confirmado na ficha' : 'Posição aproximada · raio de ~300 m'}</p>
   </div>`;
 }
 

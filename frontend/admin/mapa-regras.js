@@ -178,6 +178,19 @@ const regrasMapa = {
         const papel = daPropria ? 'Líder da célula' : 'Membro';
         return { texto: celula ? `${celula} · ${papel}` : papel, extras: papeis.filter(x => !(daPropria && x.selo === 'celula')) };
     },
+    // Faixa de chips do cartão (redesign, Spec 031): discipulador (ou "Sem discipulador"), "Pronto para
+    // servir" e os papéis extras do subtítulo, nessa ordem. Vazia: o cartão não desenha a faixa.
+    chipsDoCartao(extras, s) {
+        const out = [];
+        const disc = (s.discipulador || '').trim();
+        if (disc)
+            out.push({ tipo: 'disc', texto: `Discipulador: ${disc}` });
+        else if (s.semDisc)
+            out.push({ tipo: 'sem-disc', texto: 'Sem discipulador' });
+        if (s.servir)
+            out.push({ tipo: 'servir', texto: 'Pronto para servir' });
+        return [...out, ...extras.map(x => ({ tipo: 'papel', texto: x.texto, selo: x.selo }))];
+    },
     // Botão principal do cartão: WhatsApp quando há telefone; sem telefone, registrar o contato
     acaoContato(urlWhatsapp) {
         return urlWhatsapp ? { tipo: 'whatsapp', rotulo: 'Entrar em contato' } : { tipo: 'registrar', rotulo: 'Registrar contato' };

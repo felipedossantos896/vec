@@ -81,6 +81,16 @@ test('subtítulo e ação do cartão (Spec 017)', () => {
   assert.deepEqual({ ...regras.acaoContato('') }, { tipo: 'registrar', rotulo: 'Registrar contato' });
 });
 
+test('chips do cartão: discipulador, serviço e papéis extras (Spec 031)', () => {
+  const extras = [{ selo: 'casa', texto: 'Anfitrião da célula Hope' }];
+  const chips = (e, s) => [...regras.chipsDoCartao(e, s)].map(c => [c.tipo, c.texto, c.selo]);
+  assert.deepEqual(chips([], { discipulador: 'Ana Souza', semDisc: false, servir: false }), [['disc', 'Discipulador: Ana Souza', undefined]]);
+  assert.deepEqual(chips([], { discipulador: '', semDisc: true, servir: true }), [['sem-disc', 'Sem discipulador', undefined], ['servir', 'Pronto para servir', undefined]]);
+  assert.deepEqual(chips(extras, { discipulador: 'Ana', semDisc: false, servir: true }).map(c => c[0]), ['disc', 'servir', 'papel']);
+  assert.deepEqual(chips(extras, { semDisc: false, servir: false }), [['papel', 'Anfitrião da célula Hope', 'casa']]);
+  assert.equal(regras.chipsDoCartao([], { semDisc: false, servir: false }).length, 0);
+});
+
 test('esconde só os nomes que colidem, respeitando a prioridade e sem esconder rostos', () => {
   const cx = (left, top, w, h) => ({ left, top, right: left + w, bottom: top + h });
   const itens = [
