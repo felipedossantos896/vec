@@ -259,10 +259,7 @@ function entrar() {
         return mostrarLogin();
     $('loginView').classList.add('hidden');
     $('appView').classList.remove('hidden');
-    const nome = document.createElement('span'); // o nome nunca some quando falta espaço (Spec 031)
-    nome.className = 'who-nome';
-    nome.textContent = s.nome;
-    $('whoami').replaceChildren(nome);
+    $('whoami').replaceChildren(); // o menu mostra só o papel, que chega com os dados (dashboard.ts)
     carregar();
 }
 // Spec 031: no celular, setor e célula ficam numa folha atrás do botão "Filtros", com o número de filtros ativos.
