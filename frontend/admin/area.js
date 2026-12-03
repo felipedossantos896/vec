@@ -13,15 +13,15 @@ function renderPainelArea(base) {
     const contagens = Object.fromEntries(regrasArea.LENTES.map(([k]) => [k, k === 'todos' ? base.length : base.filter(r => naLente(k, r)).length]));
     const cartoes = regrasArea.cartoes(contagens, estado.lente);
     // Os números do topo são os filtros do mapa (Spec 031 R2); a gaveta do celular repete o resumo em chips.
-    const cards = cartoes.map(c => `<li><button type="button" class="ap-card${c.alerta ? ' alerta' : ''}" data-lente="${c.lente}" aria-pressed="${c.ativo}">${icone(ICONE_LENTE[c.lente] || '')}<b>${c.n}</b><span>${c.rotulo}</span></button></li>`).join('');
+    const cards = cartoes.map(c => `<li><button type="button" class="ap-card${c.alerta ? ' alerta' : ''}" data-lente="${c.lente}" aria-pressed="${c.ativo}">${icone(ICONE_LENTE[c.lente] || '')}<span>${c.rotulo}</span><b>${c.n}</b></button></li>`).join('');
     renderChipsGaveta(cartoes);
     // Cada célula da lista filtra o mapa; um segundo clique volta para todas.
-    const legenda = celulas.sort((a, b) => a.localeCompare(b, 'pt-BR')).map(c => `<li><button type="button" class="ap-cel" data-cel="${esc(c)}" aria-pressed="${estado.celula === c}">${celulaChip(c)}<b>${base.filter(r => r.celula === c).length}</b></button></li>`).join('');
+    const legenda = celulas.sort((a, b) => a.localeCompare(b, 'pt-BR')).map(c => `<li><button type="button" class="ap-cel" data-cel="${esc(c)}" aria-pressed="${estado.celula === c}"><span class="ap-anel" data-cor="${corDaCelula(c)}" aria-hidden="true"></span><span class="ap-nome">${esc(c)}</span><b>${base.filter(r => r.celula === c).length}</b></button></li>`).join('');
     const semCelula = regrasArea.linhaSemCelula(base.filter(SITUACOES.semCelula.f).length);
-    const lista = legenda + (semCelula ? `<li class="ap-sem">${semCelula}</li>` : '');
+    const lista = legenda + (semCelula ? `<li class="ap-sem"><span class="ap-anel ap-anel-sem" aria-hidden="true"></span><span class="ap-nome">${semCelula.rotulo}</span><b>${semCelula.n}</b></li>` : '');
+    // "Nova pessoa" mora na faixa de filtros acima do mapa (data-nova-pessoa), não mais aqui.
     $('areaPainel').innerHTML = `<h2>Visão geral</h2><ul class="ap-cards">${cards}</ul>
-    ${lista ? `<p class="ap-kick">${estado.celula ? 'Célula selecionada' : 'Células'}</p><ul class="ap-leg">${lista}</ul>` : ''}
-    ${celulasNova().length ? `<div class="ap-ferr"><button type="button" class="b-pri" data-nova-pessoa>${icone('mais')} Nova pessoa</button></div>` : ''}`;
+    ${lista ? `<p class="ap-kick">${regrasArea.tituloCelulas(!!estado.celula)}</p><ul class="ap-leg">${lista}</ul>` : ''}`;
     $('areaSub').textContent = `${plural(base.length, 'pessoa', 'pessoas')} em ${plural(celulas.length, 'célula', 'células')}. Selecione um rosto para ver a pessoa e agir.`;
 }
 // Celular: a gaveta recolhida mostra os mesmos números como chips. Ficam num elemento próprio
@@ -41,7 +41,7 @@ function renderChipsGaveta(cartoes) {
                 trocarLente(lente.dataset.lente || 'todos', '#gvChips');
         });
     }
-    chips.innerHTML = cartoes.map(c => `<button type="button" class="gv-chip${c.alerta ? ' alerta' : ''}" data-lente="${c.lente}" aria-pressed="${c.ativo}">${c.chip}</button>`).join('');
+    chips.innerHTML = cartoes.map(c => `<button type="button" class="gv-chip${c.alerta ? ' alerta' : ''}" data-lente="${c.lente}" aria-pressed="${c.ativo}">${c.alerta ? icone('aviso') : ''}<span class="gv-chip-txt">${c.chip}</span></button>`).join('');
 }
 function trocarLente(clicada, raiz) {
     estado.lente = regrasArea.proximaLente(estado.lente, clicada);

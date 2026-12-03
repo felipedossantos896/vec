@@ -35,10 +35,10 @@ test('rótulo do ponto e link do WhatsApp', () => {
 test('visão geral: os três números são filtros, na ordem das lentes', () => {
   const c = regras.cartoes({ todos: 15, semDisc: 7, servir: 12 }, 'semDisc');
   assert.deepEqual([...c.map(x => x.lente)], ['todos', 'semDisc', 'servir']);
-  assert.deepEqual([...c.map(x => x.rotulo)], ['Pessoas', 'Sem discipulador', 'Prontos para servir']);
+  assert.deepEqual([...c.map(x => x.rotulo)], ['Todas as pessoas', 'Sem discipulador', 'Prontos para servir']);
   assert.deepEqual([...c.map(x => x.n)], [15, 7, 12]);
   assert.deepEqual([...c.map(x => x.ativo)], [false, true, false]);
-  assert.deepEqual([...c.map(x => x.chip)], ['15 pessoas', '7 sem discipulador', '12 prontos']);
+  assert.deepEqual([...c.map(x => x.chip)], ['Todos 15', '7 sem discipulador', '12 prontos']);
 });
 
 test('visão geral: alerta só quando há gente sem discipulador', () => {
@@ -49,10 +49,10 @@ test('visão geral: alerta só quando há gente sem discipulador', () => {
 });
 
 test('chip no singular e no plural', () => {
-  assert.equal(regras.chip('todos', 1), '1 pessoa');
+  assert.equal(regras.chip('todos', 1), 'Todos 1');
   assert.equal(regras.chip('servir', 1), '1 pronto');
   assert.equal(regras.chip('semDisc', 1), '1 sem discipulador');
-  assert.equal(regras.chip('todos', 0), '0 pessoas');
+  assert.equal(regras.chip('todos', 0), 'Todos 0');
 });
 
 test('trocar de filtro: tocar no selecionado volta para todos', () => {
@@ -64,6 +64,11 @@ test('trocar de filtro: tocar no selecionado volta para todos', () => {
 });
 
 test('linha "Sem célula" só aparece quando há alguém', () => {
-  assert.equal(regras.linhaSemCelula(3), 'Sem célula: 3');
-  assert.equal(regras.linhaSemCelula(0), '');
+  assert.deepEqual({ ...regras.linhaSemCelula(3) }, { rotulo: 'Sem célula', n: 3 });
+  assert.equal(regras.linhaSemCelula(0), null);
+});
+
+test('subtítulo da lista de células', () => {
+  assert.equal(regras.tituloCelulas(false), 'Células');
+  assert.equal(regras.tituloCelulas(true), 'Célula selecionada');
 });

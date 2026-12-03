@@ -7,10 +7,10 @@ vm.runInNewContext(fs.readFileSync('frontend/admin/gaveta-regras.js', 'utf8') + 
 const regras = contexto.regras;
 
 test('alturas da gaveta (Spec 016)', () => {
-  assert.equal(regras.altura('recolhida', 800), 64);
+  assert.equal(regras.altura('recolhida', 800), 100);
   assert.equal(regras.altura('aberta', 800), 680);
-  assert.equal(regras.aberta(50), 64); // tela muito baixa: nunca menor que a recolhida
-  assert.equal(regras.limitar(10, 800), 64);
+  assert.equal(regras.aberta(50), 100); // tela muito baixa: nunca menor que a recolhida
+  assert.equal(regras.limitar(10, 800), 100);
   assert.equal(regras.limitar(900, 800), 680);
   assert.equal(regras.limitar(300, 800), 300);
 });
@@ -42,11 +42,11 @@ test('lista lateral no computador (Spec 031)', () => {
   assert.equal(regras.rotuloAlca(false, false), 'Mostrar mais da Área');
   assert.equal(regras.reservaInferior(true, 680, 800), 0); // a lista lateral não cobre a base do mapa
   assert.equal(regras.reservaInferior(false, 680, 800), 680);
-  assert.equal(regras.reservaInferior(false, 10, 800), 64);
+  assert.equal(regras.reservaInferior(false, 10, 800), 100);
 });
 
 test('folgas do enquadramento descontam a lista lateral e a ferramenta', () => {
-  assert.equal(regras.folgaBaixo(false), 92);
+  assert.equal(regras.folgaBaixo(false), 128);
   assert.equal(regras.folgaBaixo(true), 28);
   assert.equal(regras.folgaDireita(1000, null, null), 40); // nada à direita
   assert.equal(regras.folgaDireita(1000, null, 680), 344); // lista lateral de 320 px + 24

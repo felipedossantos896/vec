@@ -10,11 +10,11 @@ const regrasArea = {
   LENTES: [['todos', 'Todos'], ['semDisc', 'Sem discipulador'], ['servir', 'Prontos para servir']] as [string, string][],
   DIAS_ALERTA: 60,
 
-  // Texto curto do chip da gaveta recolhida: "15 pessoas", "7 sem discipulador", "12 prontos".
+  // Texto curto do chip da gaveta recolhida: "Todos 15", "7 sem discipulador", "12 prontos".
   chip(lente: string, n: number): string {
     if (lente === 'semDisc') return `${n} sem discipulador`;
     if (lente === 'servir') return `${n} ${n === 1 ? 'pronto' : 'prontos'}`;
-    return `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+    return `Todos ${n}`;
   },
 
   // Os três números do topo, na ordem de LENTES. `contagens` traz o total de cada lente.
@@ -22,7 +22,7 @@ const regrasArea = {
   cartoes(contagens: Record<string, number>, atual: string): CartaoLente[] {
     return regrasArea.LENTES.map(([lente, rotulo]) => {
       const n = contagens[lente] || 0;
-      return { lente, rotulo: lente === 'todos' ? 'Pessoas' : rotulo, n, ativo: lente === atual, alerta: lente === 'semDisc' && n > 0, chip: regrasArea.chip(lente, n) };
+      return { lente, rotulo: lente === 'todos' ? 'Todas as pessoas' : rotulo, n, ativo: lente === atual, alerta: lente === 'semDisc' && n > 0, chip: regrasArea.chip(lente, n) };
     });
   },
 
@@ -32,9 +32,14 @@ const regrasArea = {
     return clicada === atual ? 'todos' : clicada;
   },
 
-  // Linha da lista de células; vazia quando todos têm célula.
-  linhaSemCelula(n: number): string {
-    return n > 0 ? `Sem célula: ${n}` : '';
+  // Subtítulo da lista de células (o CSS põe em caixa alta).
+  tituloCelulas(selecionada: boolean): string {
+    return selecionada ? 'Célula selecionada' : 'Células';
+  },
+
+  // Última linha da lista de células: igual às outras, com anel tracejado. Nula quando todos têm célula.
+  linhaSemCelula(n: number): { rotulo: string; n: number } | null {
+    return n > 0 ? { rotulo: 'Sem célula', n } : null;
   },
 
   // Quanto maior, mais urgente: tempo sem contato pesa mais; sem contato nenhum conta

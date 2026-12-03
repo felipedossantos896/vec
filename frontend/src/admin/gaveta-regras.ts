@@ -7,7 +7,7 @@
 type EstadoGaveta = 'recolhida' | 'aberta';
 
 const regrasGaveta = {
-  MIN: 64,          // recolhida: só a alça e o resumo
+  MIN: 100,         // recolhida: alça, título e chips da visão geral (Spec 031 R2)
   FRACAO: 0.85,     // aberta: 85% da altura do mapa
   ARREMESSO: 0.5,   // px/ms: acima disso, vale a direção do gesto
 

@@ -5,20 +5,20 @@
 const regrasArea = {
     LENTES: [['todos', 'Todos'], ['semDisc', 'Sem discipulador'], ['servir', 'Prontos para servir']],
     DIAS_ALERTA: 60,
-    // Texto curto do chip da gaveta recolhida: "15 pessoas", "7 sem discipulador", "12 prontos".
+    // Texto curto do chip da gaveta recolhida: "Todos 15", "7 sem discipulador", "12 prontos".
     chip(lente, n) {
         if (lente === 'semDisc')
             return `${n} sem discipulador`;
         if (lente === 'servir')
             return `${n} ${n === 1 ? 'pronto' : 'prontos'}`;
-        return `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+        return `Todos ${n}`;
     },
     // Os três números do topo, na ordem de LENTES. `contagens` traz o total de cada lente.
     // "Sem discipulador" vira alerta (fundo laranja) quando maior que zero.
     cartoes(contagens, atual) {
         return regrasArea.LENTES.map(([lente, rotulo]) => {
             const n = contagens[lente] || 0;
-            return { lente, rotulo: lente === 'todos' ? 'Pessoas' : rotulo, n, ativo: lente === atual, alerta: lente === 'semDisc' && n > 0, chip: regrasArea.chip(lente, n) };
+            return { lente, rotulo: lente === 'todos' ? 'Todas as pessoas' : rotulo, n, ativo: lente === atual, alerta: lente === 'semDisc' && n > 0, chip: regrasArea.chip(lente, n) };
         });
     },
     // Tocar no filtro já selecionado volta para todos; lente desconhecida também.
@@ -27,9 +27,13 @@ const regrasArea = {
             return 'todos';
         return clicada === atual ? 'todos' : clicada;
     },
-    // Linha da lista de células; vazia quando todos têm célula.
+    // Subtítulo da lista de células (o CSS põe em caixa alta).
+    tituloCelulas(selecionada) {
+        return selecionada ? 'Célula selecionada' : 'Células';
+    },
+    // Última linha da lista de células: igual às outras, com anel tracejado. Nula quando todos têm célula.
     linhaSemCelula(n) {
-        return n > 0 ? `Sem célula: ${n}` : '';
+        return n > 0 ? { rotulo: 'Sem célula', n } : null;
     },
     // Quanto maior, mais urgente: tempo sem contato pesa mais; sem contato nenhum conta
     // como o mais longo; sem discipulador, sem célula e sem batismo somam.
