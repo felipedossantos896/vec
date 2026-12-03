@@ -129,11 +129,12 @@
             <button type="button" data-modo="multPainel" aria-pressed="false">Grupos</button>
             <button type="button" data-modo="anfPainel" aria-pressed="false">Casas</button>
           </div>
-          <button type="button" class="area-filtros-btn" id="aFiltrosBtn" aria-expanded="false" aria-controls="aFiltrosFolha">Filtros<span class="area-filtros-n" id="aFiltrosN" hidden></span></button>
+          <button type="button" class="area-filtros-btn" id="aFiltrosBtn" aria-expanded="false" aria-controls="aFiltrosFolha" aria-label="Filtros: setor e célula"><span class="ic-slot ic-22" data-ic="ajustes"></span><span class="area-filtros-n" id="aFiltrosN" hidden></span></button>
           <div class="area-filtros-folha" id="aFiltrosFolha">
-            <select class="input" id="aSetor" aria-label="Filtrar por setor"></select>
-            <select class="input" id="aCelula" aria-label="Filtrar por célula"></select>
+            <label class="area-chip"><span class="area-chip-rot">Setor:</span><select class="input" id="aSetor" aria-label="Filtrar por setor"></select></label>
+            <label class="area-chip"><span class="area-chip-rot">Célula:</span><select class="input" id="aCelula" aria-label="Filtrar por célula"></select></label>
           </div>
+          <button class="b-pri hidden area-nova" type="button" data-nova-pessoa><span class="ic-slot ic-16" data-ic="mais"></span> Nova pessoa</button>
         </div>
         <aside class="area-painel" id="areaPainel" aria-label="Lentes e ferramentas do mapa"></aside>
         <div id="mapaVazio"></div>
@@ -153,7 +154,7 @@
         <section class="gaveta" id="gaveta" data-estado="recolhida" aria-label="Mais da Área">
           <button type="button" class="gv-alca" id="gvAlca" aria-expanded="false" aria-controls="gvCorpo" aria-label="Mostrar mais da Área">
             <span class="gv-puxador" aria-hidden="true"></span>
-            <span class="gv-linha"><span class="gv-resumo" id="gvResumo">Mais da Área</span><span class="ic-slot ic-18" data-ic="subir"></span></span>
+            <span class="gv-linha"><span class="gv-resumo" id="gvResumo">Mais da Área</span><span class="ic-slot ic-18" data-ic="subir"></span><span class="ic-slot ic-18 gv-seta-lateral" data-ic="abrir"></span></span>
           </button>
           <div class="gv-corpo" id="gvCorpo" inert>
             <div id="gvSlotFerr"></div>
@@ -161,7 +162,9 @@
             <p class="field-hint" id="mapaStatus" role="status"></p>
             <p class="msg" id="mapaAviso"></p>
             <div id="aConteudo"></div>
-            <details class="mapa-sec area-lista" id="areaLista"><summary>Lista das áreas do mapa</summary><div id="mapaLista" class="mapa-lista"></div></details>
+            <details class="mapa-sec area-lista" id="areaLista"><summary>Lista das pessoas</summary>
+              <div class="lista-busca"><div class="search"><span class="ic-slot ic-18" data-ic="buscar"></span><input class="input" id="listaBusca" type="search" placeholder="Buscar pessoa" aria-label="Buscar pessoa" autocomplete="off"></div></div>
+              <div id="mapaLista" class="mapa-lista"></div></details>
             <p class="area-priv">Posições aproximadas (áreas de ~300 m). Endereço só na ficha.</p>
           </div>
         </section>

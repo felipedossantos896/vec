@@ -86,8 +86,9 @@ function distintos(chave, base) {
     });
     return [...set];
 }
-// Setor e célula valem para Pessoas, Indicadores e Acompanhar: cada aba tem seus seletores (f…, g… e a…), com o mesmo estado
-const SELETORES = ['f', 'g', 'a'].flatMap((p) => [[p + 'Setor', 'setor', 'Todos os setores'], [p + 'Celula', 'celula', 'Todas as células']]);
+// Setor e célula valem para Pessoas, Indicadores e Acompanhar: cada aba tem seus seletores (f…, g… e a…), com o mesmo estado.
+// Na Área o rótulo "Setor:" / "Célula:" vem antes do seletor, então a opção é só "Todos" / "Todas".
+const SELETORES = ['f', 'g', 'a'].flatMap((p) => [[p + 'Setor', 'setor', p === 'a' ? 'Todos' : 'Todos os setores'], [p + 'Celula', 'celula', p === 'a' ? 'Todas' : 'Todas as células']]);
 function montarFiltros() {
     SELETORES.forEach(([id, chave, todos]) => {
         const sel = $(id);

@@ -51,16 +51,34 @@ const regrasGaveta = {
   folgaBaixo(lateral: boolean): number {
     return lateral ? 28 : regrasGaveta.MIN + 28;
   },
-  // Recuo da direita: o maior entre a ferramenta e a lista lateral (null = ausente), contados
-  // da borda direita do mapa até a borda esquerda de cada um.
-  folgaDireita(bordaDireita: number, esquerdaFerramenta: number | null, esquerdaLista: number | null): number {
-    const ate = (esq: number | null) => esq === null ? 0 : Math.max(0, bordaDireita - esq + 24);
-    return Math.max(40, ate(esquerdaFerramenta), ate(esquerdaLista));
+  // Recuo da direita: só a ferramenta cobre o mapa (a lista lateral é docada ao lado dele),
+  // contado da borda direita do mapa até a borda esquerda dela (null = fechada).
+  folgaDireita(bordaDireita: number, esquerdaFerramenta: number | null): number {
+    return Math.max(40, esquerdaFerramenta === null ? 0 : Math.max(0, bordaDireita - esquerdaFerramenta + 24));
   },
+
 
   // "Fale com eles · 3 precisam de cuidado"
   resumo(cuidado: number, pessoas: number): string {
     if (cuidado) return `Fale com eles · ${cuidado} ${cuidado === 1 ? 'precisa' : 'precisam'} de cuidado`;
     return pessoas ? 'Fale com eles · ninguém precisando de cuidado' : 'Mais da Área';
+  }
+};
+
+// Lista lateral das pessoas (Spec 031): busca por nome e ordem da lista.
+const regrasLista = {
+  // Sem acento, sem maiúscula e com os espaços colapsados
+  normalizar(texto: string): string {
+    return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  },
+  // Toda palavra digitada precisa aparecer no nome (em qualquer ordem); busca vazia casa com todos
+  casa(nome: string, busca: string): boolean {
+    const palavras = regrasLista.normalizar(busca).split(' ').filter(Boolean);
+    const alvo = regrasLista.normalizar(nome);
+    return palavras.every(p => alvo.includes(p));
+  },
+  // Quem está sem discipulador vem primeiro; dentro de cada grupo, ordem alfabética
+  ordenar<T extends { nome: string; semDisc: boolean }>(pessoas: T[]): T[] {
+    return [...pessoas].sort((a, b) => Number(b.semDisc) - Number(a.semDisc) || a.nome.localeCompare(b.nome, 'pt-BR'));
   }
 };
