@@ -45,12 +45,10 @@ test('lista lateral no computador (Spec 031)', () => {
   assert.equal(regras.reservaInferior(false, 10, 800), 100);
 });
 
-test('folgas do enquadramento descontam a lista lateral e a ferramenta', () => {
+test('folgas do enquadramento descontam a gaveta e a ferramenta', () => {
   assert.equal(regras.folgaBaixo(false), 128);
   assert.equal(regras.folgaBaixo(true), 28);
-  assert.equal(regras.folgaDireita(1000, null, null), 40); // nada à direita
-  assert.equal(regras.folgaDireita(1000, null, 680), 344); // lista lateral de 320 px + 24
-  assert.equal(regras.folgaDireita(1000, 610, null), 414); // ferramenta de 390 px + 24
-  assert.equal(regras.folgaDireita(1000, 610, 680), 414); // vale o maior
-  assert.equal(regras.folgaDireita(1000, null, 1100), 40); // fora do mapa: não conta
+  assert.equal(regras.folgaDireita(1000, null), 40); // nada à direita (a lista lateral é docada ao lado do mapa)
+  assert.equal(regras.folgaDireita(1000, 610), 414); // ferramenta de 390 px + 24
+  assert.equal(regras.folgaDireita(1000, 1100), 40); // fora do mapa: não conta
 });

@@ -329,7 +329,7 @@ function atualizarContadorFiltros() {
   const c = $('aFiltrosN');
   c.textContent = String(n);
   c.hidden = n === 0;
-  $('aFiltrosBtn').setAttribute('aria-label', n ? `Filtros, ${n} ${n === 1 ? 'ativo' : 'ativos'}` : 'Filtros');
+  $('aFiltrosBtn').setAttribute('aria-label', n ? `Filtros: setor e célula, ${n} ${n === 1 ? 'ativo' : 'ativos'}` : 'Filtros: setor e célula');
 }
 function alternarFiltros(abrir?: boolean) {
   const aberta = $('aFiltrosFolha').classList.toggle('aberta', abrir);

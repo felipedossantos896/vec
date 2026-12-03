@@ -1,5 +1,5 @@
-/* Spec 031: area-lateral. No computador a gaveta vira a lista lateral das pessoas, à direita,
-   recolhível pela alça (mesma media query de LATERAL em area-layout.ts). */
+/* Spec 031: area-lateral. No computador a gaveta vira a lista lateral das pessoas, DOCADA à
+   direita (o mapa termina nela), recolhível pela alça (mesma media query de LATERAL em area-layout.ts). */
 
 /* Destaque do marcador quando o mouse ou o foco está no nome, na lista (todos os tamanhos) */
 .area-canvas .mapa-grupo.da-lista,
@@ -8,23 +8,59 @@
 .mapa-grupo.da-lista .rp:only-child .av-pin { transform: scale(1.15); }
 .mapa-grupo.da-lista.sem-nome .rp-nome { opacity: 1; visibility: visible; }
 
+/* Busca e linhas da lista de pessoas (todos os tamanhos): plana, sem discipulador primeiro */
+.gv-seta-lateral { display: none; }
+.lista-busca { position: sticky; top: 0; z-index: 2; padding: 8px 0 10px; background: var(--page); }
+.lista-busca .search .input { min-height: 40px; border: 1px solid #dde2e8; border-radius: 10px; background-color: var(--white); box-shadow: none; }
+.lista-pessoas { margin: 0; padding: 0; list-style: none; }
+.lista-pessoas li { border-bottom: 1px solid #eef1f5; }
+.lista-pessoas li.sem-disc { background: #fffbf8; }
+.li-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 4px; color: var(--navy); text-align: left; }
+.li-btn:hover { background: #f6f8fb; }
+.lista-pessoas li.sem-disc .li-btn:hover { background: #fff4ec; }
+.li-btn:focus-visible { outline: var(--focus); outline-offset: -3px; }
+.av.av-lista { --av: 36px; box-sizing: border-box; border: 3px solid var(--cel, #8a94a6); }
+.li-sem-celula .av.av-lista { border-style: dashed; border-color: #8a94a6; }
+.li-texto { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; }
+.li-nome { overflow: hidden; font: 600 14px/1.3 var(--sans); text-overflow: ellipsis; white-space: nowrap; }
+.li-cel { overflow: hidden; color: #5b6780; font-size: 12px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.li-chip { flex: none; padding: 3px 8px; border-radius: 999px; background: #ffede0; color: #b93c0a; font: 700 11px/1.2 var(--sans); }
+.lista-vazia { padding: 12px 0; }
+
 @media (min-width: 1024px) and (min-height: 501px) {
-  .gaveta { left: auto; right: 16px; top: calc(var(--area-cab, 0px) + 12px); bottom: auto; z-index: 640; width: 320px; height: auto; max-height: calc(100% - var(--area-cab, 0px) - 28px); transform: none; transition: none; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-card); }
+  /* Lista docada: altura total abaixo da faixa, borda à esquerda; o mapa termina nela */
+  .gaveta { left: auto; right: 0; top: var(--area-cab, 0px); bottom: 0; z-index: 640; width: 340px; height: auto; max-height: none; transform: none; transition: none; border: 0; border-left: 1px solid #e3e7ed; border-radius: 0; background: var(--white); box-shadow: none; }
+  .area-palco:not(.modo-ferr):has(> .gaveta[data-estado="aberta"]) .area-canvas { right: 340px; }
   .gv-puxador { display: none; }
-  .gv-alca { min-height: 52px; padding: 8px 14px; cursor: pointer; touch-action: auto; border-radius: 12px; }
+  .gv-alca { flex: none; min-height: 64px; padding: 0 20px; border-bottom: 1px solid #eef1f5; border-radius: 0; cursor: pointer; touch-action: auto; }
   .gv-linha { max-width: none; }
-  .gv-linha .ic { transform: rotate(180deg); }
-  .gaveta[data-estado="aberta"] .gv-linha .ic { transform: none; }
-  .gaveta[data-estado="aberta"] .gv-alca { border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; }
-  .gaveta[data-estado="recolhida"] .gv-corpo { display: none; }
-  .gv-corpo { flex: 0 1 auto; padding: 8px 14px 16px; }
-  .gv-corpo > * { max-width: none; }
-  /* A lista das pessoas já vem aberta: o cabeçalho da lista é o da própria alça */
-  .gaveta .area-lista { border: 0; padding: 0; background: none; }
+  .gv-resumo { font-size: 16px; font-weight: 700; }
+  .gv-linha > .ic:not(.gv-seta-lateral) { display: none; }
+  .gv-seta-lateral { display: inline-block; color: var(--muted); transition: none; }
+  .gv-alca:hover .gv-seta-lateral { color: var(--navy); }
+  .gaveta[data-estado="aberta"] .gv-linha .gv-seta-lateral { transform: none; }
+  .gv-corpo { flex: 1 1 auto; padding: 0; }
+  .gv-corpo > * { max-width: none; margin-right: 0; margin-left: 0; }
+  .gv-corpo #mapaStatus { padding: 10px 20px 0; color: #5b6780; font-size: 12px; }
+  .gv-corpo .msg:not(:empty) { margin: 12px 20px 0; }
+  /* A lista das pessoas já vem aberta: o cabeçalho é o da própria alça */
+  .gaveta .area-lista { margin: 0; padding: 0; border: 0; background: none; }
   .gaveta .area-lista > summary { display: none; }
-  .gaveta .area-lista .mapa-sec { margin-bottom: 6px; }
+  .lista-busca { padding: 12px 20px; background: var(--white); }
+  .li-btn { padding: 12px 20px; }
+  .gaveta .area-lista .mapa-h { margin: 20px 20px 8px; }
+  .gaveta .area-lista .mapa-sec { margin: 0 20px 8px; }
+  .gaveta .area-lista .lista-vazia { padding: 12px 20px; }
+  .gv-corpo > #aConteudo { padding: 0 20px; }
+  .gv-corpo > .area-priv { margin: 12px 20px 20px; }
+  /* Recolhida: sobra só uma aba na borda direita do mapa */
+  .gaveta[data-estado="recolhida"] { top: calc(var(--area-cab, 0px) + 176px); bottom: auto; width: 40px; border: 1px solid #e3e7ed; border-right: 0; border-radius: 12px 0 0 12px; box-shadow: 0 4px 16px rgba(20, 33, 61, 0.12); }
+  .gaveta[data-estado="recolhida"] .gv-alca { min-height: 56px; padding: 0; border-bottom: 0; border-radius: 12px 0 0 12px; }
+  .gaveta[data-estado="recolhida"] .gv-linha { justify-content: center; }
+  .gaveta[data-estado="recolhida"] .gv-resumo { display: none; }
+  .gaveta[data-estado="recolhida"] .gv-seta-lateral { transform: rotate(180deg); }
+  .gaveta[data-estado="recolhida"] .gv-corpo { display: none; }
   /* A ferramenta ocupa o lado direito: a lista dá lugar a ela */
   .area-palco.modo-ferr .gaveta { display: none; }
-  /* Os créditos do mapa saem de baixo da lista aberta */
-  .area-palco:not(.modo-ferr):has(> .gaveta[data-estado="aberta"]) .leaflet-bottom.leaflet-right { right: 336px; }
+  .area-ferr-painel { top: calc(var(--area-cab, 0px) + 20px); right: 20px; bottom: 20px; }
 }

@@ -2,7 +2,7 @@
 // O mapa ocupa o espaço livre da tela; o conteúdo de baixo vive numa gaveta suspensa por
 // cima do mapa. Aqui ficam as medidas (CSSOM, por causa do CSP), a gaveta (toque, arrasto,
 // teclado) e a troca de lugar do painel e da ferramenta no celular. No computador (Spec 031)
-// a gaveta vira a lista lateral à direita, recolhível, e o mapa deixa o espaço dela.
+// a gaveta vira a lista lateral docada à direita, recolhível; o mapa termina nela.
 
 const palco = $('areaPalco');
 const gaveta = $('gaveta');
@@ -40,7 +40,7 @@ function definirGaveta(estado: EstadoGaveta, focarAlca = false) {
   gvAlca.setAttribute('aria-expanded', String(aberta));
   gvAlca.setAttribute('aria-label', regrasGaveta.rotuloAlca(ehLateral(), aberta));
   gvCorpo.inert = !aberta; // recolhida, o conteúdo sai da ordem de Tab
-  if (aberta && !ehLateral()) mapaLeaflet?.closePopup(); // a gaveta cobre o mapa: o cartão fecha (a lista lateral não cobre)
+  if (aberta && !ehLateral()) mapaLeaflet?.closePopup(); // a gaveta cobre o mapa: o cartão fecha (a lista lateral fica ao lado)
   posicionarGaveta();
   if (focarAlca) gvAlca.focus({ preventScroll: true });
 }
@@ -74,7 +74,7 @@ new MutationObserver(abrirAreasDaLista).observe($('mapaLista'), { childList: tru
 
 // Passar o mouse ou focar um nome da lista destaca o marcador no mapa
 const linhaDoNome = (alvo: EventTarget | null): number | null => {
-  const b = alvo instanceof Element ? alvo.closest('.mapa-nomes li')?.querySelector<HTMLElement>('[data-mapa-pessoa]') : null;
+  const b = alvo instanceof Element ? alvo.closest('.lista-pessoas li, .mapa-nomes li')?.querySelector<HTMLElement>('[data-mapa-pessoa]') : null;
   return b ? Number(b.dataset.mapaPessoa) : null;
 };
 const aoApontarNome = (e: Event) => { const l = linhaDoNome(e.target); if (l !== null && ehLateral()) destacarNoMapa(l); };
@@ -84,19 +84,16 @@ $('mapaLista').addEventListener('focusin', aoApontarNome);
 $('mapaLista').addEventListener('mouseout', aoSairDoNome);
 $('mapaLista').addEventListener('focusout', aoSairDoNome);
 
-// Recuos do mapa para o enquadramento (Spec 016): barra de filtros, painel, ferramenta e gaveta
-// (embaixo) ou lista lateral (à direita, Spec 031)
+// Recuos do mapa para o enquadramento (Spec 016): o painel e a ferramenta flutuam sobre o
+// mapa; a faixa de filtros fica acima dele e a lista lateral, ao lado (Spec 031), então só a
+// gaveta do celular, embaixo, também pede folga.
 function folgasMapa(): { paddingTopLeft: [number, number]; paddingBottomRight: [number, number] } {
   const p = $('mapaCanvas').getBoundingClientRect();
-  const filtros = document.querySelector('.area-filtros')?.getBoundingClientRect();
-  const topo = Math.max(24, filtros ? filtros.bottom - p.top + 16 : 24);
   const painel = $('areaPainel');
   const esq = painel.parentElement === palco ? painel.getBoundingClientRect().right - p.left + 24 : 24;
   const ferr = $('areaFerrPainel');
-  const lateral = ehLateral();
   const esqFerr = !ferr.hidden && ferr.parentElement === palco ? ferr.getBoundingClientRect().left : null;
-  const esqLista = lateral && gaveta.getClientRects().length ? gaveta.getBoundingClientRect().left : null; // escondida com a ferramenta aberta
-  return { paddingTopLeft: [esq, topo], paddingBottomRight: [regrasGaveta.folgaDireita(p.right, esqFerr, esqLista), regrasGaveta.folgaBaixo(lateral)] };
+  return { paddingTopLeft: [esq, 24], paddingBottomRight: [regrasGaveta.folgaDireita(p.right, esqFerr), regrasGaveta.folgaBaixo(ehLateral())] };
 }
 
 // ── Arrasto da alça: acompanha o dedo ou o mouse; ao soltar, vai para o estado mais próximo ──
@@ -157,9 +154,10 @@ function aoMudarTamanho() {
   posicionarGaveta();
   mapaLeaflet?.invalidateSize();
 }
-// O painel aparece depois do login: medir quando o topo, as abas ou o palco mudam de tamanho
+// O painel aparece depois do login: medir quando o topo, as abas, o palco ou o mapa (a lista
+// lateral abre e fecha, e a ferramenta toma o lugar dela) mudam de tamanho
 const observador = new ResizeObserver(() => { if (!arrasto) aoMudarTamanho(); });
-[palco, $('tabs'), document.querySelector('.topbar')].forEach(el => { if (el) observador.observe(el); });
+[palco, $('mapaCanvas'), $('tabs'), document.querySelector('.topbar')].forEach(el => { if (el) observador.observe(el); });
 addEventListener('resize', aoMudarTamanho);
 matchMedia(CELULAR).addEventListener('change', aoMudarTamanho);
 document.body.classList.toggle('na-area', estado.aba === 'acompanhar'); // a Área é a tela inicial

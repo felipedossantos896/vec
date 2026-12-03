@@ -33,6 +33,37 @@ function nomesMapa(ids: number[]): string {
   return `<ul class="mapa-nomes">${regs.map(r => `<li><button type="button" class="btn-link" data-mapa-pessoa="${r.linha}" title="${esc(regrasNomes.completo(r.nome))}">${esc(nomeCurto(r))}</button> <span class="nota-fraca">${celulaOuPapel(r)}</span></li>`).join('')}</ul>`;
 }
 
+// ── Lista das pessoas (Spec 031): plana, sem discipulador primeiro, com busca por nome ──
+// Cada linha é um botão: rosto com o anel da célula, nome, célula e, se faltar, o chip de aviso.
+let filtroDaLista: MapaFiltrado | null = null;
+const rotuloCelulaLista = (r: Registro): string => regrasLideranca.ehLider(r) ? esc(regrasLideranca.rotuloCurto(r)) : esc(String(r.celula || 'Sem célula'));
+function linhaPessoa(r: Registro, semDisc: boolean): string {
+  const semCelula = anelDoRosto(r) === 'sem-celula';
+  return `<li${semDisc ? ' class="sem-disc"' : ''}><button type="button" class="li-btn${semCelula ? ' li-sem-celula' : ''}" data-mapa-pessoa="${r.linha}" data-cor="${corDoRosto(r)}" title="${esc(regrasNomes.completo(r.nome))}">${avatar(r, 'av-lista')}<span class="li-texto"><b class="li-nome">${esc(nomeCurto(r))}</b><span class="li-cel">${rotuloCelulaLista(r)}</span></span>${semDisc ? '<span class="li-chip">Sem discipulador</span>' : ''}</button></li>`;
+}
+function renderListaMapa(f: MapaFiltrado | null = filtroDaLista) {
+  filtroDaLista = f;
+  if (!f) return;
+  const busca = $<HTMLInputElement>('listaBusca').value;
+  const achar = (ids: number[]): Registro[] => ids.map(regDe).filter((r): r is Registro => !!r && regrasLista.casa(r.nome, busca));
+  const noMapa = regrasLista.ordenar(f.grupos.flatMap(g => achar(g.linhas)).map(r => ({ r, nome: r.nome, semDisc: naLente('semDisc', r) })));
+  const secao = (titulo: string, ids: number[], nota = ''): string => {
+    const achadas = achar(ids).map(r => r.linha);
+    return achadas.length
+      ? `<details class="mapa-sec"><summary>${titulo} · ${regrasMapa.pessoas(achadas.length)}</summary>${nota ? `<p class="field-hint">${nota}</p>` : ''}${nomesMapa(achadas)}</details>` : '';
+  };
+  const semPosicao =
+    secao('Localizadas só pela cidade', f.soCidade, 'O endereço foi encontrado só no nível da cidade; confira a rua na ficha.') +
+    secao('Endereço não localizado', f.naoLocalizados, 'Confira o endereço na ficha.') +
+    secao('Aguardando localização', f.pendentes, 'A posição é calculada logo depois de salvar o endereço.') +
+    secao('Sem endereço cadastrado', f.semEndereco);
+  $('mapaLista').innerHTML =
+    (noMapa.length ? `<ul class="lista-pessoas">${noMapa.map(i => linhaPessoa(i.r, i.semDisc)).join('')}</ul>` : '') +
+    (semPosicao ? `<h2 class="mapa-h">Sem posição no mapa</h2>${semPosicao}` : '') +
+    (!noMapa.length && !semPosicao && busca.trim() ? '<p class="field-hint lista-vazia">Ninguém com esse nome.</p>' : '');
+}
+$('listaBusca').addEventListener('input', () => renderListaMapa());
+
 // Casas do ranking aberto (até 4), na posição aproximada da área de quem recebe.
 function casasNoMapa(): { lat: number; lng: number; nome: string; linha: number }[] {
   if (estado.ferramenta !== 'anfPainel' || !dadosMapa) return [];
@@ -315,16 +346,7 @@ function renderMapa() {
       });
     }
   }
-  const secao = (titulo: string, ids: number[], nota = ''): string => ids.length
-    ? `<details class="mapa-sec"><summary>${titulo} · ${regrasMapa.pessoas(ids.length)}</summary>${nota ? `<p class="field-hint">${nota}</p>` : ''}${nomesMapa(ids)}</details>` : '';
-  $('mapaLista').innerHTML =
-    (f.grupos.length ? `<h2 class="mapa-h">Áreas no mapa</h2>` : '') +
-    f.grupos.map((g, i) => secao(`Área ${i + 1}`, g.linhas, g.peloBairro ? 'Inclui pessoas localizadas só pelo bairro.' : '')).join('') +
-    (f.soCidade.length + f.naoLocalizados.length + f.pendentes.length + f.semEndereco.length ? `<h2 class="mapa-h">Sem posição no mapa</h2>` : '') +
-    secao('Localizadas só pela cidade', f.soCidade, 'O endereço foi encontrado só no nível da cidade; confira a rua na ficha.') +
-    secao('Endereço não localizado', f.naoLocalizados, 'Confira o endereço na ficha.') +
-    secao('Aguardando localização', f.pendentes, 'A posição é calculada logo depois de salvar o endereço.') +
-    secao('Sem endereço cadastrado', f.semEndereco);
+  renderListaMapa(f);
   renderPainelAnfitriao(); renderPainelMultiplicacao();
 }
 

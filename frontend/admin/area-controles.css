@@ -2,23 +2,28 @@
 
 /* ── Título só para leitores de tela ── */
 .area-palco .area-titulo { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (min-width: 721px) and (min-height: 501px) {
-  /* Sem o título, a faixa dos filtros encolhe e o mapa sobe */
-  .area-palco { --area-cab: 68px; }
-  .area-palco .area-filtros, .area-palco.modo-ferr .area-filtros { top: 8px; right: auto; max-width: calc(100% - 32px); }
-}
+.area-canvas { border-radius: 0; }
 
-/* ── Bloco de filtros: fundo próprio, para não se perder no mapa ── */
-.area-palco .area-filtros { align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: var(--shadow-card); pointer-events: auto; }
-@supports (backdrop-filter: blur(1px)) {
-  .area-palco .area-filtros { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(10px) saturate(1.2); }
-}
-.area-palco .area-modos { border: 0; box-shadow: none; background: transparent; padding: 0; }
+/* ── Faixa de filtros (C1/C4): barra branca ACIMA do mapa, de ponta a ponta; o mapa começa abaixo dela ── */
+.area-palco { --area-cab: 64px; }
+.area-palco .area-filtros, .area-palco.modo-ferr .area-filtros { top: 0; right: 0; left: 0; box-sizing: border-box; height: var(--area-cab); max-width: none; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 20px; border: 0; border-bottom: 1px solid #e3e7ed; border-radius: 0; background: var(--white); box-shadow: none; pointer-events: auto; }
 
-/* Selects de setor e célula em estilo chip */
-.area-palco .area-filtros select.input { flex: 0 1 auto; width: auto; max-width: 220px; min-height: calc(var(--control-height) - 4px); padding-left: 14px; border-color: var(--line); border-radius: 999px; background-color: var(--white); background-position: right 12px center; box-shadow: none; color: var(--navy); font-weight: 600; }
-.area-palco .area-filtros select.input:has(option:checked:not([value=""])) { border-color: var(--navy); }
-.area-palco .area-filtros select.input:focus-visible { outline: var(--focus); outline-offset: 2px; }
+/* Segmentado Pessoas / Grupos / Casas */
+.area-palco .area-modos { flex: none; width: auto; gap: 2px; padding: 4px; border: 0; border-radius: 12px; background: #eef1f5; box-shadow: none; }
+.area-palco .area-modos button { min-height: 0; padding: 8px 18px; border-radius: 9px; color: #3b4a66; font-size: 13px; font-weight: 600; }
+.area-palco .area-modos button[aria-pressed="true"] { background: var(--navy); color: var(--white); }
+
+/* Setor e célula: chip com rótulo visível e o valor em destaque */
+.area-chip { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; height: 40px; padding: 0 6px 0 14px; border: 1px solid #dde2e8; border-radius: 999px; background: var(--white); color: #3b4a66; font-size: 13px; }
+.area-chip:has(select.hidden) { display: none; }
+.area-chip:focus-within { outline: var(--focus); outline-offset: 2px; }
+.area-chip-rot { flex: none; }
+.area-palco .area-filtros .area-chip select.input { flex: 0 1 auto; width: auto; max-width: 220px; min-height: 0; height: 36px; padding: 0 26px 0 0; border: 0; border-radius: 999px; background-color: transparent; background-position: right 6px center; box-shadow: none; color: var(--navy); font-size: 13px; font-weight: 600; }
+.area-palco .area-filtros .area-chip select.input:focus-visible { outline: none; }
+@media (any-pointer: coarse) { .area-palco .area-filtros .area-chip select.input { font-size: var(--field-text); } }
+
+/* Nova pessoa: à direita da faixa (só aparece para quem pode cadastrar) */
+.area-palco .area-nova { flex: none; min-height: 40px; margin-left: auto; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; }
 .area-filtros-folha { display: contents; }
 .area-filtros-btn { display: none; }
 
@@ -48,12 +53,7 @@
   .area-canvas .leaflet-bottom.leaflet-right .leaflet-control-attribution.aberta { right: 20px; bottom: calc(100% + 4px); left: auto; margin: 0; }
 }
 
-/* Com a lista lateral (computador largo), o zoom sai de baixo dela */
-@media (min-width: 1024px) and (min-height: 501px) {
-  .area-palco:not(.modo-ferr) .leaflet-top.leaflet-right { right: 336px; }
-}
-
-/* ── Celular: zoom vira "Recentralizar" e os filtros ficam atrás de um botão ── */
+/* ── Celular: zoom vira só o ícone de enquadrar ── */
 @media (max-width: 720px) {
   .area-canvas .leaflet-control-zoom { display: none; }
   /* Só o ícone de enquadrar, de 44 px, a 12 px da borda e 26 px acima da gaveta (o canto já sobe 4 px) */
@@ -61,18 +61,23 @@
   .area-canvas .mapa-recentralizar button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
   .area-canvas .leaflet-bar.mapa-info { width: 26px; height: 26px; }
   .area-canvas .mapa-info button { font-size: 12px; }
+}
 
-  .area-palco .area-filtros { gap: 6px; }
-  .area-palco .area-modos { flex: 1 1 0; min-width: 0; width: auto; }
-  .area-palco .area-modos button { padding: 0 10px; }
-  .area-filtros-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: calc(var(--control-height) - 4px); padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--navy); font-size: var(--t13); font-weight: 600; }
-  .area-filtros-btn[aria-expanded="true"] { border-color: var(--navy); }
+/* ── Celular (C4): faixa com o segmentado e um botão de filtros; setor e célula abrem numa folha ── */
+@media (max-width: 720px), (max-height: 500px) {
+  .area-palco .area-filtros, .area-palco.modo-ferr .area-filtros { gap: 8px; padding: 10px 12px; }
+  .area-palco .area-modos { flex: 1 1 0; min-width: 0; padding: 3px; }
+  .area-palco .area-modos button { flex: 1; min-height: 38px; padding: 0 8px; }
+  .area-palco .area-nova { display: none; }
+  .area-filtros-btn { position: relative; display: inline-grid; flex: none; place-items: center; width: 44px; height: 44px; border: 1px solid #dde2e8; border-radius: 12px; background: var(--white); color: #3b4a66; }
+  .area-filtros-btn[aria-expanded="true"] { border-color: var(--navy); color: var(--navy); }
   .area-filtros-btn:focus-visible { outline: var(--focus); outline-offset: 2px; }
-  .area-filtros-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--navy); color: var(--white); font-size: 12px; line-height: 1; }
+  .area-filtros-n { position: absolute; top: -6px; right: -6px; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid var(--white); border-radius: 999px; background: var(--navy); color: var(--white); font-size: 11px; font-weight: 700; line-height: 1; }
   .area-filtros-n[hidden] { display: none; }
-  .area-filtros-folha { display: none; flex: 1 1 100%; gap: 6px; }
+  .area-filtros-folha { display: none; position: absolute; top: 100%; right: 0; left: 0; flex-direction: column; gap: 8px; padding: 12px; border-bottom: 1px solid #e3e7ed; background: var(--white); box-shadow: 0 8px 16px rgba(20, 33, 61, 0.12); }
   .area-filtros-folha.aberta { display: flex; }
-  .area-palco .area-filtros select.input { flex: 1 1 0; max-width: none; min-width: 0; }
+  .area-chip { width: 100%; height: 44px; }
+  .area-palco .area-filtros .area-chip select.input { flex: 1 1 auto; max-width: none; min-width: 0; height: 40px; font-size: var(--field-text); }
   /* Sem nenhum seletor disponível (escopo pequeno), não há o que abrir */
   .area-palco .area-filtros:not(:has(select:not(.hidden))) .area-filtros-btn { display: none; }
 }
