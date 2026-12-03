@@ -43,7 +43,9 @@ export const ICONES = [
   // Spec 017 (T004): "x" fino do cartão, como no modelo
   ['fecharFino', 'x', 'regular'],
   // Spec 031 (rodada 2): "Mostrar todas as pessoas" nos controles do mapa
-  ['enquadrar', 'corners-out', 'bold']
+  ['enquadrar', 'corners-out', 'bold'],
+  // Spec 031 (cartão do membro): relógio da linha "Último contato"
+  ['relogio', 'clock', 'bold']
 ];
 
 export function gerar(raiz) {
