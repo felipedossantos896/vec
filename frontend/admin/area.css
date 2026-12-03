@@ -32,18 +32,8 @@ body.na-area .wrap { max-width: none; padding: 0; }
 
 .area-painel { position: absolute; left: 16px; top: calc(var(--area-cab, 0px) + 12px); z-index: 610; width: 300px; max-height: calc(100% - var(--area-cab, 0px) - var(--gv-h, 64px) - 24px); overflow: auto; background: var(--white); color: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-card); }
 .area-painel h2 { font: 700 var(--t17) var(--display); margin-bottom: 12px; }
-.ap-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ap-stats div { display: grid; align-content: start; gap: 4px; }
-.ap-stats .ic { box-sizing: content-box; width: 16px; height: 16px; padding: 5px; border-radius: 8px; background: var(--action-wash); color: var(--action); }
-.ap-stats div:last-child .ic { background: #fff2df; color: #a84b06; }
-.ap-stats b { font: 800 var(--t21)/1 var(--display); font-variant-numeric: tabular-nums; }
-.ap-stats span { font-size: var(--t12); color: var(--muted); line-height: 1.25; }
 .ap-kick { font: 700 var(--t12) var(--sans); color: var(--muted); margin: 12px 0 8px; }
-.ap-lentes { display: grid; gap: 4px; }
-.lente { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--navy); font-weight: 600; font-size: var(--t13); }
-.lente b { font: 700 var(--t15) var(--display); font-variant-numeric: tabular-nums; }
-.lente.on { background: var(--action-wash); color: var(--action-ink); }
-.lente:focus-visible, .ap-ferr button:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.ap-ferr button:focus-visible { outline: var(--focus); outline-offset: 2px; }
 .ap-leg { display: grid; gap: 2px; font-size: var(--t13); }
 .ap-cel { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 32px; padding: 0 12px; border-radius: 8px; color: var(--navy); font-size: inherit; text-align: left; }
 .ap-cel b { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -92,10 +82,6 @@ body.na-area .wrap { max-width: none; padding: 0; }
   .area-palco .area-filtros select.input { flex: 1 1 0; width: auto; }
   .gv-corpo { padding: 4px 14px calc(20px + env(safe-area-inset-bottom, 0px)); }
   .area-painel { position: static; width: auto; max-height: none; margin: 0 0 14px; border-radius: 14px; }
-  .ap-lentes { display: flex; flex-wrap: wrap; gap: 6px; }
-  .ap-lentes li { flex: 1 1 auto; }
-  .lente { gap: 10px; min-height: 40px; border: 1px solid var(--line); }
-  .lente.on { border-color: transparent; }
   .fale-lista { grid-template-columns: 1fr; }
   .fale-a .b-zap, .fale-a .b-sec { min-height: 44px; }
 }
@@ -220,13 +206,13 @@ body.na-area .wrap { max-width: none; padding: 0; }
 
 /* Movimento da Área: curtas, com saída suave, e desligadas para quem pede menos movimento. */
 .area-palco { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); --dur-sheet: 280ms; }
-.lente, .ap-cel, .ap-ferr button { transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 100ms var(--ease-out); }
+.ap-cel, .ap-ferr button { transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 100ms var(--ease-out); }
 @media (hover: hover) {
-  .lente:not(.on):hover, .ap-cel:not([aria-pressed="true"]):hover { background: var(--sunken); }
+  .ap-cel:not([aria-pressed="true"]):hover { background: var(--sunken); }
   .ap-ferr button:hover { background: var(--sunken); }
   .area-modos button[aria-pressed="false"]:hover { background: var(--sunken); }
 }
-.lente:active, .ap-cel:active, .ap-ferr button:active, .area-modos button:active { transform: scale(0.98); }
+.ap-cel:active, .ap-ferr button:active, .area-modos button:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: no-preference) {
   .area-painel, .area-ferr-painel:not([hidden]) { animation: area-surge 240ms var(--ease-out) both; }
   .mapa-grupo.surge .rostos-pin { animation: rostos-surgem 260ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 25ms); }
@@ -234,8 +220,8 @@ body.na-area .wrap { max-width: none; padding: 0; }
 @keyframes area-surge { from { opacity: 0; transform: translateY(6px); } }
 @keyframes rostos-surgem { from { opacity: 0; transform: translateY(4px) scale(0.9); } }
 @media (prefers-reduced-motion: reduce) {
-  .lente, .ap-cel, .ap-ferr button, .area-modos button { transition: none; }
-  .lente:active, .ap-cel:active, .ap-ferr button:active, .area-modos button:active { transform: none; }
+  .ap-cel, .ap-ferr button, .area-modos button { transition: none; }
+  .ap-cel:active, .ap-ferr button:active, .area-modos button:active { transform: none; }
 }
 @media (any-pointer: coarse) { .ap-cel { min-height: 44px; } }
 
