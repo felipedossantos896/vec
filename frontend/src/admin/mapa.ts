@@ -455,7 +455,7 @@ function desenharNaTela() {
   if (!f || !mapaLeaflet) return;
   iniciarLegenda();
   fecharLeque(false);
-  mapaLeaflet.closePopup();
+  fecharCartaoAgora();
   camadaGrupos.clearLayers();
   marcadoresNoMapa = [];
   const toque = matchMedia(ALVOS_MAPA).matches;
@@ -609,7 +609,7 @@ function abrirLeque(g: MarcadorPessoas, focar: boolean, fixo = true) {
   if (g.auto) return;
   if (lequeDe === g) { if (fixo && !lequeFixo) fixarLeque(g); return; }
   fecharLeque(false);
-  if (fixo) mapaLeaflet.closePopup();
+  if (fixo) fecharCartaoAgora();
   montarLeque(g);
   g.m.setZIndexOffset(2000);
   lequeDe = g;
@@ -644,7 +644,7 @@ function fecharLeque(devolverFoco: boolean) {
   if (!g) return;
   lequeDe = null;
   lequeFixo = false;
-  if (cartaoDe?.g === g) mapaLeaflet.closePopup();
+  if (cartaoDe?.g === g) fecharCartaoAgora();
   g.desloc = g.pessoas.map(() => ({ x: 0, y: 0 }));
   g.el.classList.remove('aberto');
   g.el.setAttribute('aria-expanded', 'false');
@@ -660,7 +660,11 @@ function fecharLeque(devolverFoco: boolean) {
 }
 
 type MarcadorPessoas = { m: any; el: HTMLElement; pessoas: Registro[]; t: number; desloc: { x: number; y: number }[]; auto?: boolean };
-let cartaoDe: { g: MarcadorPessoas; j: number; pop: any; fixo: boolean } | null = null;
+// No celular o cartão é uma folha inferior (Spec 031, R2); no resto, o popup do Leaflet.
+type FolhaCartao = { el: HTMLElement; ro: ResizeObserver };
+let cartaoDe: { g: MarcadorPessoas; j: number; pop: any; folha: FolhaCartao | null; fixo: boolean } | null = null;
+const CONSULTA_FOLHA = '(max-width: 720px), (max-height: 500px)'; // a mesma da gaveta (area-layout.ts)
+const emFolha = (): boolean => matchMedia(CONSULTA_FOLHA).matches;
 let tFecharCartao: ReturnType<typeof setTimeout>;
 const temMouse = (): boolean => matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -681,29 +685,76 @@ function passarNaPessoa(g: MarcadorPessoas, j: number) {
 function abrirCartao(g: MarcadorPessoas, j: number, fixo = true, focar = false) {
   const r = g.pessoas[j];
   if (!r) return;
+  const comoFolha = emFolha();
+  if (comoFolha && !fixo) return; // passar o mouse não abre a folha: só o toque ou o clique
   cancelarFechar();
   const mesmo = cartaoDe && cartaoDe.g.m === g.m && cartaoDe.j === j;
   if (mesmo && cartaoDe) { // já aberto pelo mouse: o clique só fixa
-    if (fixo && !cartaoDe.fixo) { cartaoDe.fixo = true; cartaoDe.pop.options.autoPan = true; cartaoDe.pop.update(); } // agora cabe na tela
-    if (focar) (cartaoDe.pop.getElement() as HTMLElement | undefined)?.querySelector<HTMLElement>('.cartao-a > :first-child')?.focus({ preventScroll: true });
+    if (!cartaoDe.folha && fixo && !cartaoDe.fixo) { cartaoDe.fixo = true; cartaoDe.pop.options.autoPan = true; cartaoDe.pop.update(); } // agora cabe na tela
+    if (focar) elDoCartao(cartaoDe)?.querySelector<HTMLElement>('.cartao-a > :first-child')?.focus({ preventScroll: true });
     return;
   }
-  // O cartão desvia da barra de filtros, do painel e da gaveta (Spec 016)
-  const f = folgasMapa();
-  const d = g.desloc[j] || { x: 0, y: 0 }; // no leque, o cartão aponta para o rosto aberto
-  const pop = L.popup({ offset: [d.x, d.y - Math.round(g.t / 2)], className: 'cartao-pop', autoPanPaddingTopLeft: f.paddingTopLeft, autoPanPaddingBottomRight: f.paddingBottomRight, closeButton: false, autoPan: fixo })
-    .setLatLng(g.m.getLatLng()).setContent(cartaoPessoa(r)).openOn(mapaLeaflet);
-  cartaoDe = { g, j, pop, fixo };
+  if (cartaoDe && (comoFolha || cartaoDe.folha)) fecharCartaoAgora(); // popup e folha não convivem
+  let pop: any = null;
+  let folha: FolhaCartao | null = null;
+  if (comoFolha) folha = montarFolha(r, g, j);
+  else {
+    // O cartão desvia da barra de filtros, do painel e da gaveta (Spec 016)
+    const f = folgasMapa();
+    const d = g.desloc[j] || { x: 0, y: 0 }; // no leque, o cartão aponta para o rosto aberto
+    pop = L.popup({ offset: [d.x, d.y - Math.round(g.t / 2)], className: 'cartao-pop', autoPanPaddingTopLeft: f.paddingTopLeft, autoPanPaddingBottomRight: f.paddingBottomRight, closeButton: false, autoPan: fixo })
+      .setLatLng(g.m.getLatLng()).setContent(cartaoPessoa(r)).openOn(mapaLeaflet);
+  }
+  cartaoDe = { g, j, pop, folha, fixo };
   g.el.classList.add('selecionado');
   g.el.querySelectorAll('.rp-folha[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-  const folha = g.el.querySelectorAll<HTMLElement>('.rp-folha')[j];
-  folha?.classList.add('escolhida');
-  (folha ?? g.el).setAttribute('aria-expanded', 'true');
+  const rosto = g.el.querySelectorAll<HTMLElement>('.rp-folha')[j];
+  rosto?.classList.add('escolhida');
+  (rosto ?? g.el).setAttribute('aria-expanded', 'true');
   if (fixo) $('mapaCanvas').classList.add('foco');
-  const el = pop.getElement() as HTMLElement | undefined;
+  const el = folha?.el ?? (pop.getElement() as HTMLElement | undefined);
   if (!fixo) desviarCartao(pop);
-  if (el && temMouse()) { el.addEventListener('mouseenter', cancelarFechar); el.addEventListener('mouseleave', agendarFechar); }
+  if (el && pop && temMouse()) { el.addEventListener('mouseenter', cancelarFechar); el.addEventListener('mouseleave', agendarFechar); }
   if (focar) el?.querySelector<HTMLElement>('.cartao-a > :first-child')?.focus({ preventScroll: true });
+}
+
+const elDoCartao = (c: NonNullable<typeof cartaoDe>): HTMLElement | undefined => c.folha?.el ?? (c.pop?.getElement() as HTMLElement | undefined);
+
+// Folha inferior do celular (Spec 031): diálogo não modal em #areaPalco, acima da gaveta. Mede a
+// própria altura para subir os controles do mapa (--cartao-folha-h) e trazer o rosto para a parte livre.
+function montarFolha(r: Registro, g: MarcadorPessoas, j: number): FolhaCartao {
+  const palco = $('areaPalco');
+  const el = document.createElement('div');
+  el.className = 'cartao-folha';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', `Cartão de ${nomeCurto(r)}`);
+  el.innerHTML = `<span class="cartao-folha-alca" aria-hidden="true"></span>${cartaoPessoa(r)}`;
+  palco.append(el);
+  palco.classList.add('cartao-aberto');
+  let ultima = -1;
+  const medir = () => {
+    const h = el.offsetHeight;
+    if (h === ultima) return;
+    ultima = h;
+    palco.style.setProperty('--cartao-folha-h', `${h}px`); // CSSOM: o CSP não deixa style no HTML
+    centrarNaFolha(g, j, h);
+  };
+  const ro = new ResizeObserver(medir);
+  ro.observe(el);
+  medir();
+  return { el, ro };
+}
+
+// Leva o rosto a ~51% da região do mapa que a folha deixa livre (do topo do mapa ao topo da folha).
+function centrarNaFolha(g: MarcadorPessoas, j: number, alturaFolha: number) {
+  const c = $('mapaCanvas');
+  const livre = c.clientHeight - alturaFolha;
+  if (livre <= 0) return;
+  const d = g.desloc[j] || { x: 0, y: 0 };
+  const p = mapaLeaflet.latLngToContainerPoint(g.m.getLatLng());
+  const dx = Math.round(p.x + d.x - c.clientWidth * 0.51), dy = Math.round(p.y + d.y - livre * 0.51);
+  if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+  mapaLeaflet.panBy([dx, dy], { animate: !semMovimento(), duration: 0.3 });
 }
 
 // O mapa do Leaflet se move com transform, então o cartão fica sempre abaixo do painel, dos
@@ -740,16 +791,38 @@ function fecharCartao(opcoes: { som?: boolean } = {}) {
   if (!c) return;
   const deProposito = opcoes.som !== false;
   const volta = c.g.el.querySelectorAll<HTMLElement>('.rp-folha')[c.j] || c.g.el;
-  const el = c.pop.getElement() as HTMLElement | undefined;
+  const el = elDoCartao(c);
   if (deProposito) sons.fechar();
   const fim = () => {
-    if (cartaoDe?.pop !== c.pop) return; // outro cartão abriu no meio
-    mapaLeaflet.closePopup(c.pop);
+    if (cartaoDe !== c) return; // outro cartão abriu no meio
+    fecharCartaoAgora();
     if (deProposito) volta.focus({ preventScroll: true });
   };
   if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { fim(); return; }
   el.classList.add('cartao-saindo');
   setTimeout(fim, SAIDA_CARTAO_MS);
+}
+// Fecha já, sem animação: o popup pelo Leaflet (que avisa com popupclose) ou a folha direto.
+function fecharCartaoAgora() {
+  if (cartaoDe?.folha) aoFecharCartao(); else mapaLeaflet?.closePopup();
+}
+function aoFecharCartao() {
+  const c = cartaoDe;
+  cartaoDe = null;
+  if (!c) return;
+  if (c.folha) {
+    const palco = $('areaPalco');
+    c.folha.ro.disconnect();
+    c.folha.el.remove();
+    palco.classList.remove('cartao-aberto');
+    palco.style.removeProperty('--cartao-folha-h');
+  }
+  const g = c.g;
+  g.el.classList.remove('selecionado');
+  g.el.querySelectorAll('.rp-folha').forEach(b => { b.classList.remove('escolhida'); b.setAttribute('aria-expanded', 'false'); });
+  if (!g.el.querySelector('.rp-leque')) g.el.setAttribute('aria-expanded', 'false');
+  if (lequeDe !== g) $('mapaCanvas').classList.remove('foco');
+  requestAnimationFrame(ajustarNomes);
 }
 document.addEventListener('click', e => {
   if (e.target instanceof Element && e.target.closest('[data-cartao-fechar]')) fecharCartao();
@@ -757,20 +830,12 @@ document.addEventListener('click', e => {
 
 // Toque no mapa, arrasto e zoom fecham o cartão.
 function ligarCartaoMapa() {
-  mapaLeaflet.on('click dragstart zoomstart', () => { mapaLeaflet.closePopup(); fecharLeque(false); });
+  mapaLeaflet.on('click dragstart zoomstart', () => { fecharCartaoAgora(); fecharLeque(false); });
   // Novo zoom, novo agrupamento: as áreas se juntam ou se separam deslizando
   mapaLeaflet.on('zoomend', () => { if (estado.aba === 'acompanhar') desenharNaTela(); });
   mapaLeaflet.on('resize', () => requestAnimationFrame(ajustarNomes));
-  mapaLeaflet.on('popupclose', () => {
-    const g = cartaoDe?.g;
-    cartaoDe = null;
-    if (!g) return;
-    g.el.classList.remove('selecionado');
-    g.el.querySelectorAll('.rp-folha').forEach(b => { b.classList.remove('escolhida'); b.setAttribute('aria-expanded', 'false'); });
-    if (!g.el.querySelector('.rp-leque')) g.el.setAttribute('aria-expanded', 'false');
-    if (lequeDe !== g) $('mapaCanvas').classList.remove('foco');
-    requestAnimationFrame(ajustarNomes);
-  });
+  mapaLeaflet.on('popupclose', aoFecharCartao);
+  matchMedia(CONSULTA_FOLHA).addEventListener('change', fecharCartaoAgora); // popup e folha não trocam de lugar com o cartão aberto
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || estado.aba !== 'acompanhar' || document.querySelector('dialog[open]') || !(cartaoDe || lequeDe)) return;

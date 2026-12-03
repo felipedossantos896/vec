@@ -38,7 +38,7 @@ function definirGaveta(estado, focarAlca = false) {
     gvAlca.setAttribute('aria-label', regrasGaveta.rotuloAlca(ehLateral(), aberta));
     gvCorpo.inert = !aberta; // recolhida, o conteúdo sai da ordem de Tab
     if (aberta && !ehLateral())
-        mapaLeaflet?.closePopup(); // a gaveta cobre o mapa: o cartão fecha (a lista lateral fica ao lado)
+        fecharCartaoAgora(); // a gaveta cobre o mapa: o cartão fecha (a lista lateral fica ao lado)
     posicionarGaveta();
     if (focarAlca)
         gvAlca.focus({ preventScroll: true });
