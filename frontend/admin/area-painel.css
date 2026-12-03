@@ -1,48 +1,78 @@
 /* Spec 031 R2: visão geral. Os números do topo são os filtros; a gaveta do celular repete
    os mesmos números em chips. Substitui as regras antigas de area.css (.ap-stats, .lente). */
 
-.ap-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ap-card { display: grid; align-content: start; justify-items: start; gap: 4px; width: 100%; min-height: 44px; padding: 8px 6px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--navy); overflow-wrap: anywhere; hyphens: auto; }
-.ap-card .ic { width: 16px; height: 16px; color: var(--action); }
-.ap-card b { font: 800 var(--t21)/1 var(--display); font-variant-numeric: tabular-nums; }
-.ap-card span { font-size: var(--t12); line-height: 1.25; color: var(--muted); }
-.ap-card[aria-pressed="true"] { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); background: var(--action-wash); color: var(--action-ink); }
-.ap-card[aria-pressed="true"] span { color: var(--action-ink); }
+/* Painel no computador: cartão flutuante de 272 px a 20 px das bordas do mapa */
+@media (min-width: 721px) and (min-height: 501px) {
+  .area-painel { top: calc(var(--area-cab, 0px) + 20px); left: 20px; width: 272px; max-height: calc(100% - var(--area-cab, 0px) - var(--gv-h, 64px) - 40px); padding: 18px; border: 0; border-radius: 16px; box-shadow: 0 8px 24px rgba(20, 33, 61, 0.12); }
+}
+.area-painel h2 { margin-bottom: 14px; font: 700 16px/1.25 var(--display); }
+
+/* Três cartões empilhados: ícone, rótulo e número à direita */
+.ap-cards { display: grid; gap: 10px; }
+.ap-card { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 12px; text-align: left; border: 1px solid #e3e7ed; border-radius: 12px; background: var(--white); color: var(--navy); }
+.ap-card .ic { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.ap-card span { flex: 1; min-width: 0; font: 600 14px/1.25 var(--sans); overflow-wrap: anywhere; }
+.ap-card b { flex: none; font: 700 22px/1 var(--display); font-variant-numeric: tabular-nums; }
 /* Alerta: há gente sem discipulador */
-.ap-card.alerta { border-color: #f5d2a0; background: #fff4e5; }
-.ap-card.alerta .ic, .ap-card.alerta span { color: #a84b06; }
-.ap-card.alerta[aria-pressed="true"] { border-color: #c2570c; box-shadow: 0 0 0 1px #c2570c; background: #ffe9cc; }
-.ap-card:focus-visible, .gv-chip:focus-visible, .area-painel .ap-ferr .b-pri:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.ap-card.alerta { border-color: #fdc9a6; background: #fff4ec; }
+.ap-card.alerta .ic { color: #b93c0a; }
+.ap-card.alerta span { color: #9a3412; }
+.ap-card.alerta b { color: #b93c0a; }
+/* Prontos para servir */
+.ap-card[data-lente="servir"] .ic, .ap-card[data-lente="servir"] b { color: #15803d; }
+/* Ativo: borda de 2 px sem mexer no tamanho do cartão */
+.ap-card[aria-pressed="true"] { padding: 11px; border: 2px solid var(--action); background: #eff4ff; }
+.ap-card[data-lente="todos"][aria-pressed="true"] .ic, .ap-card[data-lente="todos"][aria-pressed="true"] b { color: #1d4ed8; }
+.ap-card.alerta[aria-pressed="true"] { background: #fff4ec; }
+.ap-card:focus-visible, .gv-chip:focus-visible, .ap-cel:focus-visible { outline: var(--focus); outline-offset: 2px; }
 
-/* "Sem célula: N" só informa; não é filtro */
-.ap-sem { min-height: 32px; display: flex; align-items: center; padding: 0 12px; font-weight: 600; color: var(--muted); }
+/* Células: cada linha tem o anel na cor da célula, o nome e a contagem */
+.ap-kick { margin: 18px 0 8px; font: 600 12px/1 var(--sans); letter-spacing: 0.4px; text-transform: uppercase; color: #5b6780; }
+.ap-leg { display: grid; gap: 2px; }
+.ap-cel, .ap-sem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 8px; border-radius: 8px; color: var(--navy); font: 600 14px/1.25 var(--sans); text-align: left; }
+.ap-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ap-cel b, .ap-sem b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; color: #5b6780; }
+.ap-cel[aria-pressed="true"] { background: #eff4ff; color: #1d4ed8; }
+.ap-cel[aria-pressed="true"] b { color: #1d4ed8; }
+.ap-anel { flex: none; width: 14px; height: 14px; box-sizing: border-box; border: 3px solid var(--cel, #8a94a6); border-radius: 50%; background: transparent; }
+.ap-anel-sem { border: 2px dashed #8a94a6; }
+/* "Sem célula" só informa; não é filtro */
+.ap-sem { cursor: default; }
 
-/* Nova pessoa: botão primário na largura do painel */
-.area-painel .ap-ferr .b-pri { display: inline-flex; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 14px; padding: 0 var(--control-px, 16px); border: 1px solid var(--action); background: var(--action); color: var(--white); font-size: var(--t14); text-align: center; }
-
-.ap-card, .gv-chip { transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out, transform 100ms ease-out; }
-.ap-card:active, .gv-chip:active { transform: scale(0.98); }
+.ap-card, .ap-cel, .gv-chip { transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 100ms ease-out; }
+.ap-card:active, .ap-cel:active, .gv-chip:active { transform: scale(0.98); }
 @media (hover: hover) {
-  .ap-card[aria-pressed="false"]:hover, .gv-chip[aria-pressed="false"]:hover { background: var(--sunken); }
-  .ap-card.alerta[aria-pressed="false"]:hover, .gv-chip.alerta[aria-pressed="false"]:hover { background: #ffeacb; }
-  .area-painel .ap-ferr .b-pri:hover { border-color: var(--action-hover); background: var(--action-hover); }
+  .ap-card[aria-pressed="false"]:hover, .gv-chip[aria-pressed="false"]:hover, .ap-cel[aria-pressed="false"]:hover { background: var(--sunken); }
+  .ap-card.alerta[aria-pressed="false"]:hover, .gv-chip.alerta[aria-pressed="false"]:hover { background: #ffeadb; }
 }
+@media (any-pointer: coarse) { .ap-cel, .ap-sem { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) {
-  .ap-card, .gv-chip { transition: none; }
-  .ap-card:active, .gv-chip:active { transform: none; }
+  .ap-card, .ap-cel, .gv-chip { transition: none; }
+  .ap-card:active, .ap-cel:active, .gv-chip:active { transform: none; }
 }
 
-/* Chips da gaveta recolhida (celular): ficam sobre a linha do resumo, sem tapar o ícone de subir */
-.gv-chips { display: none; }
+/* Celular: o painel entra na gaveta como cartão de página */
 @media (max-width: 720px), (max-height: 500px) {
-  .gv-resumo { visibility: hidden; }
-  .gv-chips { position: absolute; z-index: 1; top: 17px; left: 14px; right: 52px; display: flex; gap: 6px; pointer-events: none; }
-  .gv-chip { pointer-events: auto; flex: 0 1 auto; min-width: 0; min-height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--white); color: var(--navy); font: 600 var(--t12)/1 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gv-chip[aria-pressed="true"] { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); background: var(--action-wash); color: var(--action-ink); }
-  .gv-chip.alerta { border-color: #f5d2a0; background: #fff4e5; color: #a84b06; }
-  .gv-chip.alerta[aria-pressed="true"] { border-color: #c2570c; box-shadow: 0 0 0 1px #c2570c; background: #ffe9cc; }
+  .area-painel { border-radius: 16px; box-shadow: none; }
 }
-@media (any-pointer: coarse) and ((max-width: 720px), (max-height: 500px)) {
-  .gv-chips { top: 16px; }
+
+/* Gaveta recolhida (celular e tablet; no computador vale a lista lateral): alça, título "N pessoas na área" e, abaixo, os chips da visão geral.
+   A altura recolhida (regrasGaveta.MIN) reserva as duas linhas. */
+.gv-chips { display: none; }
+@media (max-width: 1023px), (max-height: 500px) {
+  .gaveta { border-radius: 18px 18px 0 0; box-shadow: 0 -4px 16px rgba(20, 33, 61, 0.1); }
+  .gv-alca { align-content: start; min-height: 100px; padding: 8px 16px 0; border-radius: 18px 18px 0 0; }
+  .gv-puxador { width: 40px; height: 4px; background: #c5ccd8; }
+  .gv-resumo { font: 700 16px/22px var(--display); }
+  .gv-chips { position: absolute; z-index: 1; top: 48px; left: 14px; right: 14px; display: flex; gap: 6px; pointer-events: none; }
+  .gv-chip { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 auto; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid #e3e7ed; border-radius: 99px; background: var(--white); color: var(--navy); font: 600 12px/1 var(--sans); white-space: nowrap; }
+  .gv-chip .ic { flex: none; width: 16px; height: 16px; color: #b93c0a; }
+  .gv-chip-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .gv-chip[data-lente="servir"] { color: #15803d; }
+  .gv-chip.alerta { border-color: #fdc9a6; background: #fff4ec; color: #9a3412; }
+  .gv-chip[aria-pressed="true"], .gv-chip[aria-pressed="true"][data-lente] { border-color: var(--navy); background: var(--navy); color: var(--white); }
+  .gv-chip.alerta[aria-pressed="true"] .ic { color: #fdc9a6; }
+}
+@media (any-pointer: coarse) and ((max-width: 1023px), (max-height: 500px)) {
   .gv-chip { min-height: 44px; }
 }

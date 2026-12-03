@@ -5,7 +5,7 @@
 // vira a lista lateral à direita: aqui ficam as regras de quando isso vale e de quanto
 // espaço o mapa deve deixar para ela.
 const regrasGaveta = {
-    MIN: 64, // recolhida: só a alça e o resumo
+    MIN: 100, // recolhida: alça, título e chips da visão geral (Spec 031 R2)
     FRACAO: 0.85, // aberta: 85% da altura do mapa
     ARREMESSO: 0.5, // px/ms: acima disso, vale a direção do gesto
     aberta(palco) {
